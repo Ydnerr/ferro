@@ -103,10 +103,10 @@ GitHub builds the image with all of this for you, for free:
 
 1. [Fork Rolex_cheip_build](https://github.com/Ydnerr/Rolex_cheip_build/fork).
 2. In your fork, open **Actions** and turn the workflows on.
-3. Pick **Build rolex (pure)**, then **Run workflow**. Set `aeri` to `true` and leave the rest of the form as it is. It takes about 40 minutes.
+3. Pick **Build rolex (pure)**, then **Run workflow**. Set `aeri` and `wifi_fix` to `true` and leave the rest of the form as it is. The first build takes about an hour and a half, the next ones less.
 4. At the bottom of the finished run is `xiaomi-rolex-image`, with Aeri in it. How to unpack and flash it, and what never to flash, is in [that repository's README](https://github.com/Ydnerr/Rolex_cheip_build#unpack). **Flashing erases everything on the phone.**
 
-Wi-Fi loses many packets in that image, and you hear it as gaps in the music. The cure is a patch to the kernel, and it is waiting for [postmarketOS to take it in](https://gitlab.nura.eco/nura/pmaports/-/work_items/5127).
+`wifi_fix` builds the kernel with a patch for the phone's Wi-Fi. Without it most packets are lost, and you hear that as gaps in the music. postmarketOS' own kernel [does not have it yet](https://gitlab.nura.eco/nura/pmaports/-/work_items/5127).
 
 A phone that already runs that image does not have to be flashed again: [install the package](#install) and change the shell, and your files stay. The shell is in the same run, as `port-shell-aarch64`, for three days. Copy `cheip-shell-aarch64` from it to the phone, then:
 
