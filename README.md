@@ -4,7 +4,7 @@
   <p><strong>YouTube Music on a Linux phone, without a browser.</strong></p>
 </div>
 
-> **This is a changed version.** [Aeri](https://github.com/grapedjuice/ytm-rs) is made by grapedjuice and its contributors, for Windows, macOS and Linux desktops. This branch gives it a layout for phones and makes it run on musl (Alpine, postmarketOS). It is not an official release: please report problems with the phone version [here](https://github.com/Ydnerr/pmos-build/issues), not to the original. First changed on December 22, 2026, on top of commit [`6401346`](https://github.com/grapedjuice/ytm-rs/commit/64013465633b47a5571377937e301a7be4128304); every change is a commit of its own in this branch.
+> **This is a changed version.** [Aeri](https://github.com/grapedjuice/ytm-rs) is made by grapedjuice and its contributors, for Windows, macOS and Linux desktops. This branch gives it a layout for phones and makes it run on musl (Alpine, postmarketOS). It is not an official release: please report problems with the phone version [here](https://github.com/Ydnerr/Rolex_cheip_build/issues), not to the original. First changed on December 22, 2026, on top of commit [`6401346`](https://github.com/grapedjuice/ytm-rs/commit/64013465633b47a5571377937e301a7be4128304); every change is a commit of its own in this branch.
 
 **[Download](https://github.com/Ydnerr/ytm-rs/releases/latest)** · [Install](#install) · [On Cheip OS](#on-cheip-os) · [Update and remove](#update-and-remove) · [If something is wrong](#if-something-is-wrong) · [What is different](#what-is-different) · [The patches](#the-patches) · [Build it yourself](#build-it-yourself)
 
@@ -21,7 +21,7 @@
   </tr>
 </table>
 
-Screenshots from a Redmi 4A. The player card on the lock screen and in the shade is the phone's, not Aeri's: Aeri says what plays through MPRIS, and any shell that listens can show it. In Cheip OS that is [a patch](https://github.com/Ydnerr/pmos-build/blob/main/patches/shell/app-music.patch) for now.
+Screenshots from a Redmi 4A. The player card on the lock screen and in the shade is the phone's, not Aeri's: Aeri says what plays through MPRIS, and any shell that listens can show it. In Cheip OS that is [a patch](https://github.com/Ydnerr/Rolex_cheip_build/blob/main/patches/shell/app-music.patch) for now.
 
 ## Install
 
@@ -86,7 +86,7 @@ It plays without an account. Signing in is under Settings, Account, and has not 
 
 ## On Cheip OS
 
-The package alone is not enough there. Cheip OS shows only the Linux apps it has a list of, and stops them when they are out of sight. These patches to its shell change that. They are not part of Cheip OS, and live in [`patches/shell`](https://github.com/Ydnerr/pmos-build/tree/aeri/patches/shell) of the repository that builds the image for the Redmi 4A.
+The package alone is not enough there. Cheip OS shows only the Linux apps it has a list of, and stops them when they are out of sight. These patches to its shell change that. They are not part of Cheip OS, and live in [`patches/shell`](https://github.com/Ydnerr/Rolex_cheip_build/tree/main/patches/shell) of the repository that builds the image for the Redmi 4A.
 
 | Patch | What it does |
 | --- | --- |
@@ -99,14 +99,16 @@ The package alone is not enough there. Cheip OS shows only the Linux apps it has
 
 ### Redmi 4A
 
-GitHub builds the image and the shell with all of this for you, for free:
+GitHub builds the image with all of this for you, for free:
 
-1. [Fork pmos-build](https://github.com/Ydnerr/pmos-build/fork) and **untick "Copy the `main` branch only"**: Aeri is in the branch `aeri`.
+1. [Fork Rolex_cheip_build](https://github.com/Ydnerr/Rolex_cheip_build/fork).
 2. In your fork, open **Actions** and turn the workflows on.
-3. Pick **Build Cheip OS rolex**, then **Run workflow**. Choose the branch `aeri` and leave the rest of the form as it is. The first build takes an hour or two, the next ones about 40 minutes.
-4. At the bottom of the finished run is `cheip-rolex`, the image, with Aeri in it. How to flash it, and what never to flash, is in [pmos-build's README](https://github.com/Ydnerr/pmos-build#readme). **Flashing erases everything on the phone.**
+3. Pick **Build rolex (pure)**, then **Run workflow**. Set `aeri` to `true` and leave the rest of the form as it is. It takes about 40 minutes.
+4. At the bottom of the finished run is `xiaomi-rolex-image`, with Aeri in it. How to unpack and flash it, and what never to flash, is in [that repository's README](https://github.com/Ydnerr/Rolex_cheip_build#unpack). **Flashing erases everything on the phone.**
 
-A phone that already runs an image from pmos-build does not have to be flashed: [install the package](#install) and change the shell, and your files stay. The shell is in the same run, as `shell-aarch64`. Copy `cheip-shell-aarch64` to the phone, then:
+Wi-Fi loses many packets in that image, and you hear it as gaps in the music. The cure is a patch to the kernel, and it is waiting for [postmarketOS to take it in](https://gitlab.nura.eco/nura/pmaports/-/work_items/5127).
+
+A phone that already runs that image does not have to be flashed again: [install the package](#install) and change the shell, and your files stay. The shell is in the same run, as `port-shell-aarch64`, for three days. Copy `cheip-shell-aarch64` from it to the phone, then:
 
 ```sh
 sudo cp -n /usr/bin/cheip-shell /usr/bin/cheip-shell.before
@@ -132,16 +134,14 @@ sudo reboot
 
 ### Another 64-bit phone
 
-Nobody has tried this yet. The patches go on Cheip OS' own source, in this order:
+Nobody has tried this yet. The patches go on Cheip OS' own source, and `apply.sh` knows their order:
 
 ```sh
 git clone https://github.com/cheipstudio-cmyk/cheip-os.git
-git clone -b aeri https://github.com/Ydnerr/pmos-build.git
+git clone https://github.com/Ydnerr/Rolex_cheip_build.git
 cd cheip-os
 git checkout 41e5227
-for p in android-windows linux-sandbox dead-app-picture kept-awake ended-apps app-music aeri; do
-  git apply ../pmos-build/patches/shell/$p.patch || break
-done
+sh ../Rolex_cheip_build/patches/shell/apply.sh
 ```
 
 `41e5227` is the commit they were made on. From there it builds [like any Cheip OS](https://github.com/cheipstudio-cmyk/cheip-os/blob/main/docs/DEVELOPMENT.md).
@@ -152,7 +152,7 @@ done
 
 To update, do steps 1 to 4 with the new package. It goes over the old one. Settings, sign-in and downloads stay.
 
-Alpine edge moves on as well. If `apk upgrade` stops and names `ytm-rs`, a library that Aeri needs has changed. Remove Aeri, upgrade, and wait for a newer package or [ask for one](https://github.com/Ydnerr/pmos-build/issues).
+Alpine edge moves on as well. If `apk upgrade` stops and names `ytm-rs`, a library that Aeri needs has changed. Remove Aeri, upgrade, and wait for a newer package or [ask for one](https://github.com/Ydnerr/Rolex_cheip_build/issues).
 
 To remove it:
 
@@ -172,7 +172,7 @@ That leaves your own files: downloaded songs in `~/Music/Aeri`, and settings and
 
 **The music stops when you leave the app or the screen goes off (Cheip OS).** Settings, Battery, *Keep running*: tick Aeri. It is on by itself only until you choose something there.
 
-**It plays, but there is no sound (Redmi 4A with Cheip OS).** The sound card takes 24-bit sound and stays silent. Images from pmos-build already have the cure. Elsewhere, make this file and open Aeri again:
+**It plays, but there is no sound (Redmi 4A with Cheip OS).** The sound card takes 24-bit sound and stays silent. The image above already has the cure. Elsewhere, make this file and open Aeri again:
 
 ```sh
 sudo mkdir -p /etc/alsa/conf.d
@@ -206,7 +206,7 @@ On Cheip OS it is in the app's own folder:
 cat ~/.local/share/cheip-apps/linux.ytm-rs/.local/share/ytm-rs/aeri.log
 ```
 
-Report it [here](https://github.com/Ydnerr/pmos-build/issues), with the phone, the system, and that log. Read the log through before you post it.
+Report it [here](https://github.com/Ydnerr/Rolex_cheip_build/issues), with the phone, the system, and that log. Read the log through before you post it.
 
 ## What is different
 
@@ -251,8 +251,8 @@ The changes to Cheip OS' shell are listed under [On Cheip OS](#on-cheip-os).
 
 ## Build it yourself
 
-- **On GitHub, without a computer:** the build of the image [above](#redmi-4a) makes the package as well. It is `aeri-apk` at the bottom of the finished run.
-- **On your own machine:** the recipe is the `APKBUILD` in [`packages/ytm-rs`](https://github.com/Ydnerr/pmos-build/tree/aeri/packages/ytm-rs). It wants Alpine edge on aarch64 (a container will do), and the steps are in [`build-aeri.yml`](https://github.com/Ydnerr/pmos-build/blob/aeri/.github/workflows/build-aeri.yml), *Source Aeri* and *Build paket*. Not on the phone: it takes half an hour on a server.
+- **On GitHub, without a computer:** [fork Rolex_cheip_build](https://github.com/Ydnerr/Rolex_cheip_build/fork), turn on its workflows under **Actions**, and run **Build Aeri (package)**. After half an hour the package is at the bottom of the finished run, as `aeri-apk`.
+- **On your own machine:** the recipe is the `APKBUILD` in [`packages/ytm-rs`](https://github.com/Ydnerr/Rolex_cheip_build/tree/main/packages/ytm-rs). It wants Alpine edge on aarch64 (a container will do), and the steps are in [`build-aeri.yml`](https://github.com/Ydnerr/Rolex_cheip_build/blob/main/.github/workflows/build-aeri.yml), *Source of Aeri* and *Build the package*. Not on the phone: it takes half an hour on a server.
 - **For a system with glibc**, it builds like [the original](https://github.com/grapedjuice/ytm-rs#building-from-source).
 
 The phone layout is on by itself in Cheip OS. Anywhere else `YTM_PHONE=1` turns it on, and `YTM_PHONE=0` keeps the desktop's.
