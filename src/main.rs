@@ -60,6 +60,7 @@ mod notify;
 mod occluded;
 mod open;
 mod opus;
+mod phone;
 mod playlist_export;
 mod preset;
 mod recognize;
@@ -174,11 +175,11 @@ fn main() -> eframe::Result {
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("Aeri")
         .with_app_id("ytm-rs")
-        .with_inner_size(DEFAULT_SIZE)
-        .with_min_inner_size(MIN_SIZE)
+        .with_inner_size(if phone::on() { phone::SIZE } else { DEFAULT_SIZE })
+        .with_min_inner_size(phone::min_size())
         // Windows, and Linux where the desktop draws none: the app draws its own title
-        // bar (see `ui::titlebar`).
-        .with_decorations(!ui::custom_titlebar())
+        // bar (see `ui::titlebar`). A phone has none at all.
+        .with_decorations(!ui::custom_titlebar() && !phone::on())
         // macOS: its frame, without its title strip; the traffic lights go on the app's
         // top row (see `ui::titlebar`).
         .with_fullsize_content_view(ui::titlebar_inset())
@@ -204,7 +205,8 @@ fn main() -> eframe::Result {
             renderer::Renderer::OpenGl => eframe::Renderer::Glow,
             renderer::Renderer::Wgpu => eframe::Renderer::Wgpu,
         },
-        persist_window: !background,
+        // A phone's shell gives the window its size.
+        persist_window: !background && !phone::on(),
         // Settings live with the rest of the data: beside the portable exe, or a
         // YTM_DATA_DIR profile (e.g. a clean signed-out one for screenshots).
         persistence_path: Some(data_dir().join("app.ron")),
@@ -277,6 +279,9 @@ fn main() -> eframe::Result {
             let log_setting = cc.storage.and_then(|s| s.get_string("log_volume"));
             let log_volume = log_setting.as_deref().is_none_or(|v| v == "1");
             let volume = if log_setting.is_none() { volume.cbrt() } else { volume };
+            // A phone's buttons say how loud it plays, for this app as for any other. What the
+            // app took off by itself only meant that the phone had to be turned up for it.
+            let volume = if phone::on() { 1.0 } else { volume };
             // Dev hook: YTM_MUTE starts silent and never persists the volume.
             let volume = if std::env::var_os("YTM_MUTE").is_some() { 0.0 } else { volume };
 

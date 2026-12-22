@@ -1620,8 +1620,10 @@ fn collection(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
     // Your own playlist's cover opens Edit playlist, where its picture changes too.
     let editable = app.logged_in && !is_album && c.owned && !matches!(id, "LM" | "SE");
     let preview = is_album && !c.thumbs.is_empty();
-    ui.horizontal_top(|ui| {
-        let (img, img_resp) = ui.allocate_exact_size(Vec2::splat(232.0), if editable || preview { Sense::click() } else { Sense::hover() });
+    // On a phone the cover goes over the title, there being no room beside it.
+    let phone = crate::phone::narrow();
+    let header = |ui: &mut Ui| {
+        let (img, img_resp) = ui.allocate_exact_size(Vec2::splat(if phone { 176.0 } else { 232.0 }), if editable || preview { Sense::click() } else { Sense::hover() });
         let img = if look.app.header_art_hover != 1.0 { Rect::from_center_size(img.center(), img.size() * (1.0 + (look.app.header_art_hover - 1.0) * theme::anim_bool(ui.ctx(), "header-art-h", img_resp.hovered(), 0.2))) } else { img };
         match look.app.header_art_shadow {
             Some([sy, sb, sa]) => widgets::soft_shadow(ui, img.translate(vec2(0.0, sy)), 10.0, sb, sa),
@@ -1654,10 +1656,10 @@ fn collection(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
                 acts.push(Action::PreviewAlbumCover(c.thumbs.clone()));
             }
         }
-        ui.add_space(26.0);
+        ui.add_space(if phone { 14.0 } else { 26.0 });
         ui.vertical(|ui| {
             let full = ui.available_width();
-            ui.add_space(24.0);
+            ui.add_space(if phone { 0.0 } else { 24.0 });
             ui.vertical(|ui| {
                 ui.set_max_width(full.min(760.0));
                 let kind = if is_album { tr!("ui-album") } else if c.is_show() { tr!("ui-podcast") } else { tr!("transfer-playlist") };
@@ -1819,7 +1821,12 @@ fn collection(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
                 find_tools(ui, find, selection, page, tracks, &c.sorts, busy, sorting, acts, false);
             }
         });
-    });
+    };
+    if phone {
+        ui.vertical(header);
+    } else {
+        ui.horizontal_top(header);
+    }
     ui.add_space(26.0);
     let number = |i: usize, t: &Track| is_album.then(|| t.track_nr.map_or(i + 1, |n| n as usize));
     let own = app.logged_in && c.owned && !is_album;
@@ -1952,7 +1959,7 @@ fn artist(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
     let [from, to] = crate::preset::active().app.header_gradient.unwrap_or([0.0, 0.85]).map(|a| a.clamp(0.0, 1.0));
     let wash = egui::Rangef::new(hero.center().y - 40.0, hero.bottom());
     super::shell::picture_wash(ui.painter(), hero, egui::CornerRadius::same(theme::corner(14.0) as u8), theme::corner(14.0), wash, from, to);
-    let base = hero.left_bottom() + vec2(28.0, -30.0);
+    let base = hero.left_bottom() + vec2(if crate::phone::narrow() { 14.0 } else { 28.0 }, -30.0);
     // Behind the name and the subscriber count, at least as dark as the default darkening has
     // it, so they read on a pale picture whatever the theme's darkening leaves there. What
     // that takes on top of the theme's, wherever it's needed at all, only grows further down,
@@ -1963,7 +1970,7 @@ fn artist(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
     if scrim > 0.002 {
         super::shell::picture_wash(ui.painter(), hero, egui::CornerRadius::same(theme::corner(14.0) as u8), theme::corner(14.0), egui::Rangef::new(base.y - 210.0, base.y - 110.0), 0.0, scrim);
     }
-    ui.painter().text(base - vec2(0.0, 44.0), Align2::LEFT_BOTTOM, &a.name, theme::bold(58.0), Color32::WHITE);
+    ui.painter().text(base - vec2(0.0, 44.0), Align2::LEFT_BOTTOM, &a.name, theme::bold(if crate::phone::narrow() { 30.0 } else { 58.0 }), Color32::WHITE);
     let numbers: Vec<String> = [
         a.subscribers.map(|s| crate::tr!("status-subscribers", count = s, shown = crate::i18n::count(s))),
         a.monthly_audience.map(|m| crate::tr!("status-monthly-audience", count = m, shown = crate::i18n::count(m))),
@@ -2435,6 +2442,12 @@ impl SettingsTab {
         ]
     }
 
+    /// Whether it's of any use here. A phone has no keyboard for shortcuts, one window only,
+    /// no taskbar to show the app's icon in, and no Discord running beside the app.
+    fn here(self) -> bool {
+        !crate::phone::on() || !matches!(self, Self::Mini | Self::AppIcon | Self::Discord | Self::Shortcuts)
+    }
+
     pub(super) fn label(self) -> &'static str {
         match self {
             Self::Playback => tr!("settings-playback"),
@@ -2753,12 +2766,12 @@ fn settings_body(app: &mut App, ui: &mut Ui, rect: Rect) {
     column.set_clip_rect(rect.intersect(ui.clip_rect()));
     area.show_viewport(&mut column, |ui, viewport| {
         let w = ui.available_width();
-        let col = (w - 48.0).clamp(0.0, SETTINGS_COLUMN);
+        let col = (w - if crate::phone::narrow() { 24.0 } else { 48.0 }).clamp(0.0, SETTINGS_COLUMN);
         let side = ((w - col) / 2.0).min(127.0) as i8;
         egui::Frame::new().inner_margin(egui::Margin { left: side, right: side, top: 0, bottom: 0 }).show(ui, |ui| {
             ui.set_width(col);
             if filtering() {
-                for tab in SettingsTab::ALL {
+                for tab in SettingsTab::ALL.into_iter().filter(|t| t.here()) {
                     FILTER.with_borrow_mut(|f| f.tab = tab.label());
                     settings_tab(app, ui, tab);
                 }
@@ -2895,7 +2908,7 @@ fn settings_nav(app: &mut App, ui: &mut Ui, chevrons: bool) {
         for (i, (group, tabs)) in SettingsTab::groups().into_iter().enumerate() {
             let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), if i == 0 { 24.0 } else { 34.0 }), Sense::hover());
             ui.painter().text(pos2(rect.left() + 10.0, rect.bottom() - 7.0), Align2::LEFT_BOTTOM, group, theme::semibold(12.0), theme::text_faint());
-            for &tab in tabs {
+            for &tab in tabs.iter().filter(|t| t.here()) {
                 let selected = !chevrons && !filtering() && tab == app.settings_tab;
                 if settings_nav_row(ui, tab, selected, chevrons, accent).clicked() {
                     pick = Some(tab);
@@ -3528,12 +3541,15 @@ fn settings_sound(app: &mut App, ui: &mut Ui) {
         setting_row(ui, tr!("settings-output-device"), Some(desc), |ui| {
             play_on_picker(app, ui);
         });
-        divider(ui);
-        setting_row(ui, tr!("settings-pinned-devices"), Some(tr!("settings-pinned-devices-desc")), |ui| {
-            pinned_device_picker(app, ui, Slot::A);
-            ui.add_space(8.0);
-            pinned_device_picker(app, ui, Slot::B);
-        });
+        // For a keyboard shortcut to switch between, which a phone hasn't got.
+        if !crate::phone::on() {
+            divider(ui);
+            setting_row(ui, tr!("settings-pinned-devices"), Some(tr!("settings-pinned-devices-desc")), |ui| {
+                pinned_device_picker(app, ui, Slot::A);
+                ui.add_space(8.0);
+                pinned_device_picker(app, ui, Slot::B);
+            });
+        }
         divider(ui);
         let label = tr!("settings-local-network");
         setting_row(ui, label, Some(tr!("settings-local-network-desc")), |ui| {
@@ -3944,7 +3960,8 @@ fn settings_lyrics(app: &mut App, ui: &mut Ui) {
         let mut netease_enabled = false;
         for (i, entry) in app.lyric_prefs.order.iter_mut().enumerate() {
             let (p, on) = *entry;
-            let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::hover());
+            let phone = crate::phone::narrow();
+            let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), if phone { 46.0 } else { 34.0 }), Sense::hover());
             let mut row = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::left_to_right(egui::Align::Center)));
             let mut enabled = on;
             let toggle = toggle(&mut row, &mut enabled, p.name());
@@ -3960,8 +3977,17 @@ fn settings_lyrics(app: &mut App, ui: &mut Ui) {
             }
             row.add_space(10.0);
             let kind = super::nowplaying::sync_label(p.sync());
-            row.label(egui::RichText::new(p.name()).font(theme::semibold(13.5)).color(if on { theme::text() } else { theme::text_dim() }));
-            row.label(egui::RichText::new(kind).font(theme::regular(12.0)).color(theme::text_dim()));
+            let color = if on { theme::text() } else { theme::text_dim() };
+            if phone {
+                // One under the other: beside it the kind ran under the arrows.
+                let (x, y) = (row.cursor().left(), rect.center().y);
+                let room = rect.right() - 92.0 - x;
+                widgets::text_at(&row, pos2(x, y - 18.0), p.name(), theme::semibold(13.5), color, room);
+                widgets::text_at(&row, pos2(x, y + 1.0), kind, theme::regular(12.0), theme::text_dim(), room);
+            } else {
+                row.label(egui::RichText::new(p.name()).font(theme::semibold(13.5)).color(color));
+                row.label(egui::RichText::new(kind).font(theme::regular(12.0)).color(theme::text_dim()));
+            }
             row.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui.add_enabled(i + 1 < n, egui::Button::new("↓").min_size(vec2(28.0, 24.0))).on_hover_text(tr!("settings-lower")).clicked() {
                     swap = Some((i, i + 1));
@@ -4436,7 +4462,11 @@ fn settings_home(app: &mut App, ui: &mut Ui) {
             }
             let w = ui.available_width();
             let base = widgets::ui_base();
-            let g = widgets::galley_based(ui, text, theme::regular(13.0), theme::text_dim(), w, base);
+            let g = if crate::phone::narrow() {
+                widgets::galley_wrapped_based(ui, text, theme::regular(13.0), theme::text_dim(), w, usize::MAX, base)
+            } else {
+                widgets::galley_based(ui, text, theme::regular(13.0), theme::text_dim(), w, base)
+            };
             let (rect, _) = ui.allocate_exact_size(vec2(w, (g.size().y + 26.0).max(58.0)), Sense::hover());
             let x = if base.is_some() { rect.right() - g.size().x } else { rect.left() };
             ui.painter().galley(pos2(x, rect.center().y - g.size().y / 2.0), g, theme::text_dim());
@@ -6063,7 +6093,7 @@ fn settings_frame() -> egui::Frame {
         .fill(theme::glass_panel(0.06))
         .stroke(egui::Stroke::new(1.0, theme::glass_panel(0.05)))
         .corner_radius(theme::panel_radius())
-        .inner_margin(egui::Margin::symmetric(20, 6))
+        .inner_margin(egui::Margin::symmetric(if crate::phone::narrow() { 16 } else { 20 }, 6))
 }
 
 pub(super) fn settings_card(ui: &mut Ui, body: impl FnOnce(&mut Ui)) {
@@ -6127,6 +6157,9 @@ fn setting_row_response(ui: &mut Ui, title: &str, desc: Option<&str>, control_w:
     if !filter_show(ui, &format!("{title} {}", desc.unwrap_or_default())) {
         return None;
     }
+    if crate::phone::narrow() {
+        return Some(setting_row_phone(ui, title, desc, control));
+    }
     let w = ui.available_width();
     // A control wider than its room (a long button label, in some languages) takes
     // more, as wide as it was last frame, so the text never runs under it.
@@ -6159,6 +6192,59 @@ fn setting_row_response(ui: &mut Ui, title: &str, desc: Option<&str>, control_w:
         ui.ctx().request_repaint();
     }
     Some(row)
+}
+
+/// A settings row on a phone, where text and control seldom fit side by side: a switch or
+/// a short button stays beside the text, anything wider has a line of its own under it.
+/// The text is never cut short, as a finger has no hover to read the rest with.
+fn setting_row_phone(ui: &mut Ui, title: &str, desc: Option<&str>, control: impl FnOnce(&mut Ui)) -> egui::Response {
+    const GAP: f32 = 14.0;
+    const PAD: f32 = 13.0;
+    /// The least the text keeps beside a control.
+    const TEXT: f32 = 150.0;
+    let w = ui.available_width();
+    // The control's size when it was last drawn. Not drawn yet, it gets the whole line, to
+    // see how much of it it takes, and the row is laid out again before it's shown.
+    let drawn = ui.scope_id().with(("setting-control", title));
+    let known = ui.data(|d| d.get_temp::<Vec2>(drawn));
+    let size = known.unwrap_or(vec2(w, 26.0));
+    let beside = size.x + GAP + TEXT <= w;
+    let text_w = if beside && size.x > 0.0 { w - size.x - GAP } else { w };
+    let base = widgets::ui_base();
+    let title_g = widgets::galley_wrapped_based(ui, title, theme::semibold(14.5), theme::text(), text_w, usize::MAX, base);
+    let desc_g = desc.map(|d| widgets::galley_wrapped_based(ui, d, theme::regular(12.5), theme::text_dim(), text_w, usize::MAX, base));
+    let text_h = title_g.size().y + desc_g.as_ref().map_or(0.0, |g| g.size().y + 3.0);
+    let h = if beside { text_h.max(size.y) } else { text_h + 10.0 + size.y };
+    let (rect, row) = ui.allocate_exact_size(vec2(w, (h + 2.0 * PAD).max(54.0)), Sense::hover());
+    let fade = if ui.is_enabled() { 1.0 } else { 0.45 };
+    let top = if beside { rect.center().y - text_h / 2.0 } else { rect.top() + PAD };
+    // In a right-to-left language, the text starts at the right of its column.
+    let x = |g: &egui::Galley| if base.is_some() { rect.left() + text_w - g.size().x } else { rect.left() };
+    let desc_top = top + title_g.size().y + 3.0;
+    ui.painter().galley(pos2(x(&title_g), top), title_g, theme::with_alpha(theme::text(), fade));
+    if let Some(g) = desc_g {
+        ui.painter().galley(pos2(x(&g), desc_top), g, theme::with_alpha(theme::text_dim(), fade));
+    }
+    let layout = egui::Layout::right_to_left(egui::Align::Center);
+    // Under the text, what's wider than the row (two dropdowns) goes on a second line. The
+    // point to spare: rounding mustn't break a line that fits. Every line starts as tall as
+    // the room given, so that's one line's height, not all of them together, or the row
+    // would grow with each frame.
+    let (at, layout) = if beside {
+        (Rect::from_min_size(pos2(rect.right() - size.x, rect.center().y - size.y / 2.0), size), layout)
+    } else {
+        let line = if size.y < 50.0 { size.y } else { 36.0 };
+        (Rect::from_min_size(pos2(rect.left(), top + text_h + 10.0), vec2((size.x + 1.0).min(w), line)), layout.with_main_wrap(true))
+    };
+    let mut cui = ui.new_child(egui::UiBuilder::new().max_rect(at).layout(layout));
+    control(&mut cui);
+    let used = cui.min_rect().size();
+    if known.is_none() || used.x > size.x + 0.5 || used.y > size.y + 0.5 {
+        ui.data_mut(|d| d.insert_temp(drawn, if known.is_none() { used } else { used.max(size) }));
+        ui.ctx().request_discard("a settings row's control, measured");
+        ui.ctx().request_repaint();
+    }
+    row
 }
 
 pub(super) fn divider(ui: &mut Ui) {

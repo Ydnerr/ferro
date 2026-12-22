@@ -22,6 +22,8 @@ player-most-replayed = Most replayed
 # The time tip over the progress line, at that graph's highest part. { $time } is like 0:58.
 player-most-replayed-at = Most replayed · { $time }
 player-related = Related
+# On a phone, the button beside Lyrics, Up next and Related that shows the song's cover.
+player-cover = Cover
 player-loading-related = Loading related…
 player-no-related = Nothing related for this song
 player-related-load-failed = Couldn't load related music

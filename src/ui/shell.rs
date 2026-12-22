@@ -1287,7 +1287,9 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
         if back.clicked() {
             app.nav_back(ui.ctx());
         }
-        if icon_button(ui, icon::CHEVRON_RIGHT, 20.0, crate::tr!("nav-forward"), false).clicked() {
+        // A phone's row leaves its room to the search box.
+        let phone = crate::phone::narrow();
+        if !phone && icon_button(ui, icon::CHEVRON_RIGHT, 20.0, crate::tr!("nav-forward"), false).clicked() {
             app.nav_forward();
         }
         if refresh_button(ui).clicked() {
@@ -1296,12 +1298,12 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
         if show_logo && cfg!(target_os = "macos") {
             brand(app, ui);
         }
-        ui.add_space(12.0);
+        ui.add_space(if phone { 2.0 } else { 12.0 });
 
         // Room for the account button, and the window buttons when they're over this row;
         // in a narrow window the box gives way rather than run under them.
         let reserve = if in_notch { 0.0 } else { 50.0 } + super::titlebar::right_gap(ui.ctx(), ui.max_rect(), 20.0);
-        let narrowest = if super::titlebar::custom() { 120.0 } else { 240.0 };
+        let narrowest = if super::titlebar::custom() || phone { 120.0 } else { 240.0 };
         let sl = &app.look().app.search_look;
         let (lead, width) = search_box_layout(
             ui.max_rect().x_range(),
@@ -1513,6 +1515,8 @@ fn account_button(app: &mut App, ui: &mut Ui, r: Rect, resp: egui::Response, rad
 /// Search suggestions dropdown under the search box.
 pub fn suggestions(app: &mut App, ctx: &egui::Context) {
     let Some(rect) = app.search_rect else { return };
+    // A phone's box is short: its list takes the window's width.
+    let rect = if crate::phone::narrow() { Rect::from_x_y_ranges(ctx.content_rect().shrink(8.0).x_range(), rect.y_range()) } else { rect };
     // Through a press on a remove button too: its release briefly takes the box's focus.
     let show = (app.search_focused || app.forget_held || app.search_menu) && suggesting_any(app) && !app.np_open;
     let t = theme::anim_bool(ctx, "suggest-open", show, 0.15);
@@ -2083,6 +2087,9 @@ fn paint_heat(p: &egui::Painter, heat: &crate::heatmap::Heatmap, line: Rect, pla
 }
 
 pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
+    if crate::phone::narrow() {
+        return phone_bar(app, ui);
+    }
     let full = ui.max_rect();
     // A click on the bar's empty space opens Now playing, or closes it, as on the website.
     // Registered first, so everything on the bar keeps its own clicks.
@@ -2979,6 +2986,185 @@ pub(super) fn volume_slider(app: &mut App, ui: &mut Ui, slider: Rect, salt: &str
         let at = pos2(track_r.left() + track_r.width() * now, track_r.top() - 12.0);
         let layer = egui::LayerId::new(egui::Order::Tooltip, ui.scope_id().with((salt, "pct")));
         ui.ctx().layer_painter(layer).text(at, Align2::CENTER_BOTTOM, format!("{}%", (now * 100.0).round()), theme::semibold(12.0), theme::with_alpha(theme::text(), vh));
+    }
+}
+
+// ------------------------------------------------------------------ phone bar
+
+/// The phone's song row, and the tabs under it (points).
+const PHONE_SONG_H: f32 = 64.0;
+const PHONE_TABS_H: f32 = 56.0;
+
+/// How tall the bottom of a phone's window is: the tabs, under the song if there is one.
+pub(super) fn phone_bar_height(app: &App) -> f32 {
+    PHONE_TABS_H + if app.current().is_some() { PHONE_SONG_H } else { 0.0 }
+}
+
+/// A button for a thumb around `center`. `key` keeps its id while its name changes.
+fn phone_button(ui: &mut Ui, key: &str, center: Pos2, glyph: char, size: f32, name: &str, color: Color32) -> bool {
+    let r = Rect::from_center_size(center, vec2(52.0, 48.0));
+    let resp = named(ui.interact(r, ui.scope_id().with(("phone", key)), Sense::click()), name);
+    if resp.is_pointer_button_down_on() {
+        ui.painter().circle_filled(center, 22.0, theme::glass(0.12));
+    }
+    icon_at(ui, center, glyph, size, color);
+    resp.clicked()
+}
+
+/// The bottom of a phone's window: what's playing over the app's tabs or, while now playing
+/// is open, its controls, in the same room.
+fn phone_bar(app: &mut App, ui: &mut Ui) {
+    let full = ui.max_rect();
+    let track = app.current().cloned();
+    // Registered first, so everything on the bar keeps its own taps.
+    let space = ui.interact(full, ui.scope_id().with("phone-space"), Sense::click());
+    super::bar_swipe::swipe(app, ui.ctx(), full, "bar", None);
+    let Some(t) = track else { return phone_tabs(app, ui, full) };
+    if app.np_open {
+        return phone_controls(app, ui, full, &t);
+    }
+    let song = full.with_max_y(full.top() + PHONE_SONG_H);
+    if space.clicked() && space.interact_pointer_pos().is_some_and(|p| song.contains(p)) {
+        app.actions.push(Action::OpenNowPlaying(true));
+    }
+    // How far the song is, along the top edge.
+    let (pos, total) = phone_position(app, &t);
+    let line = Rect::from_min_size(song.min, vec2(song.width(), 2.0));
+    ui.painter().rect_filled(line, 0.0, theme::glass(0.12));
+    if total > 0.0 {
+        ui.painter().rect_filled(Rect::from_min_size(line.min, vec2(line.width() * (pos / total).clamp(0.0, 1.0), 2.0)), 0.0, app.accent_color());
+    }
+    let cy = song.center().y + 1.0;
+    let art = Rect::from_center_size(pos2(song.left() + 34.0, cy), Vec2::splat(44.0));
+    widgets::paint_song_cover(ui, art, &t, theme::thumb_radius());
+    let text_x = art.right() + 12.0;
+    let text_w = (song.right() - 112.0 - text_x).max(10.0);
+    text_at(ui, pos2(text_x, cy - 19.0), &t.title, theme::semibold(14.5), theme::text(), text_w);
+    text_at(ui, pos2(text_x, cy + 2.0), &t.artist_line(), theme::regular(12.5), theme::text_dim(), text_w);
+    phone_play(app, ui, pos2(song.right() - 82.0, cy), 10.0, theme::text());
+    if phone_button(ui, "next", pos2(song.right() - 30.0, cy), icon::SKIP_FORWARD, 20.0, crate::tr!("ui-next"), theme::text()) {
+        app.next();
+    }
+    phone_tabs(app, ui, full.with_min_y(song.bottom()));
+}
+
+/// Where the song is, and how long it is (seconds): where the finger is while it seeks.
+fn phone_position(app: &App, t: &crate::model::Track) -> (f32, f32) {
+    let status = app.audio.status.clone();
+    let total = status.duration().map(|d| d.as_secs_f32()).or(t.duration.map(|d| d as f32)).unwrap_or(0.0);
+    (app.seek_drag.unwrap_or(status.position_smooth().as_secs_f32()).min(total.max(0.0)), total)
+}
+
+/// Play or pause, `r` its glyph's half height.
+fn phone_play(app: &mut App, ui: &mut Ui, center: Pos2, r: f32, color: Color32) {
+    let playing = app.playing();
+    let hit = Rect::from_center_size(center, vec2(54.0, 50.0));
+    let name = if playing { crate::tr!("ui-pause") } else { crate::tr!("ui-play") };
+    let resp = named(ui.interact(hit, ui.scope_id().with("phone-play"), Sense::click()), name);
+    widgets::play_pause_glyph(ui, center, r, color, playing);
+    if resp.clicked() {
+        app.toggle();
+    }
+}
+
+/// Home, Explore, Library and Settings, side by side.
+fn phone_tabs(app: &mut App, ui: &mut Ui, r: Rect) {
+    let page = app.page.clone();
+    let settings = app.settings_open;
+    let tabs = [
+        ("home", icon::HOUSE, crate::tr!("settings-home"), Page::Home, page == Page::Home),
+        ("explore", icon::COMPASS, crate::tr!("nav-explore"), Page::Explore, matches!(page, Page::Explore | Page::NewReleases | Page::Mood(_))),
+        ("library", icon::LIBRARY, crate::tr!("nav-library"), Page::Library(LibTab::Playlists), matches!(page, Page::Library(_))),
+        ("settings", icon::SETTINGS, crate::tr!("settings-title"), Page::Settings, settings),
+    ];
+    ui.painter().hline(r.x_range(), r.top() + 0.5, egui::Stroke::new(1.0, theme::glass(0.06)));
+    let w = r.width() / tabs.len() as f32;
+    for (i, (key, glyph, label, to, here)) in tabs.into_iter().enumerate() {
+        let slot = Rect::from_min_size(pos2(r.left() + w * i as f32, r.top()), vec2(w, r.height()));
+        let resp = named(ui.interact(slot, ui.scope_id().with(("phone-tab", key)), Sense::click()), label);
+        // Settings open over the page, the page's tab isn't the one you're on.
+        let on = here && (key == "settings" || !settings);
+        let color = if on { app.accent_color() } else { theme::text_dim() };
+        icon_at(ui, pos2(slot.center().x, slot.top() + 21.0), glyph, 20.0, color);
+        let text = widgets::galley(ui, label, theme::semibold(11.0), color, w - 6.0);
+        ui.painter().galley(pos2(slot.center().x - text.size().x / 2.0, slot.top() + 35.0), text, color);
+        if resp.clicked() {
+            app.actions.push(Action::Go(to));
+        }
+    }
+}
+
+/// Now playing's controls: the seek line, the transport, and what to show over them.
+fn phone_controls(app: &mut App, ui: &mut Ui, full: Rect, t: &crate::model::Track) {
+    let accent = app.accent_color();
+    let (pos, total) = phone_position(app, t);
+    // The seek line between the times, a thumb's height to aim at.
+    let y = full.top() + 16.0;
+    let font = theme::regular(12.0);
+    ui.painter().text(pos2(full.left() + 14.0, y), Align2::LEFT_CENTER, fmt_time(pos as u32), font.clone(), theme::text_dim());
+    ui.painter().text(pos2(full.right() - 14.0, y), Align2::RIGHT_CENTER, fmt_time(total as u32), font, theme::text_dim());
+    let line = Rect::from_min_max(pos2(full.left() + 60.0, y - 2.0), pos2(full.right() - 60.0, y + 2.0));
+    let resp = ui.interact(line.expand2(vec2(8.0, 13.0)), ui.scope_id().with("phone-seek"), Sense::click_and_drag());
+    resp.widget_info(|| egui::WidgetInfo::slider(total > 0.0, pos as f64, crate::tr!("ui-seek")));
+    let at = line.left() + line.width() * if total > 0.0 { (pos / total).clamp(0.0, 1.0) } else { 0.0 };
+    ui.painter().rect_filled(line, 2.0, theme::glass(0.2));
+    ui.painter().rect_filled(line.with_max_x(at), 2.0, accent);
+    ui.painter().circle_filled(pos2(at, y), if resp.dragged() { 9.0 } else { 6.0 }, theme::text());
+    if total > 0.0
+        && let Some(p) = resp.interact_pointer_pos()
+    {
+        let to = ((p.x - line.left()) / line.width()).clamp(0.0, 1.0) * total;
+        if resp.dragged() {
+            app.seek_drag = Some(to);
+        }
+        if resp.drag_stopped() || resp.clicked() {
+            app.seek_drag = None;
+            app.actions.push(Action::Seek(to));
+        }
+    }
+    // Shuffle, previous, play, next, repeat.
+    let cy = full.top() + 58.0;
+    let x = |i: f32| full.left() + full.width() * (i + 0.5) / 5.0;
+    let lit = |on: bool| if on { accent } else { theme::text_dim() };
+    if phone_button(ui, "shuffle", pos2(x(0.0), cy), icon::SHUFFLE, 18.0, crate::tr!("ui-shuffle"), lit(app.queue.shuffled())) {
+        app.toggle_shuffle();
+    }
+    if phone_button(ui, "previous", pos2(x(1.0), cy), icon::SKIP_BACK, 24.0, crate::tr!("ui-previous"), theme::text()) {
+        app.prev();
+    }
+    ui.painter().circle_filled(pos2(x(2.0), cy), 24.0, theme::text());
+    phone_play(app, ui, pos2(x(2.0), cy), 11.0, theme::on_text());
+    if phone_button(ui, "next", pos2(x(3.0), cy), icon::SKIP_FORWARD, 24.0, crate::tr!("ui-next"), theme::text()) {
+        app.next();
+    }
+    let (glyph, repeats) = match app.queue.repeat {
+        Repeat::Off => (icon::REPEAT, false),
+        Repeat::All => (icon::REPEAT, true),
+        Repeat::One => (icon::REPEAT_1, true),
+    };
+    if phone_button(ui, "repeat", pos2(x(4.0), cy), glyph, 18.0, crate::tr!("ui-repeat"), lit(repeats)) {
+        app.queue.repeat = app.queue.repeat.next();
+    }
+    // What now playing shows. The one that's on, tapped again, leaves just the cover, as
+    // everywhere; here that has a name of its own too, or nobody would find it.
+    let views = [
+        (crate::tr!("player-cover"), NpTab::Art, false),
+        (crate::tr!("settings-lyrics"), NpTab::Lyrics, app.no_lyrics()),
+        (crate::tr!("ui-up-next"), NpTab::UpNext, false),
+        (crate::tr!("player-related"), NpTab::Related, false),
+    ];
+    let w = full.width() / views.len() as f32;
+    for (i, (label, view, off)) in views.into_iter().enumerate() {
+        let slot = Rect::from_min_size(pos2(full.left() + w * i as f32, full.bottom() - 34.0), vec2(w, 34.0));
+        let sense = if off { Sense::hover() } else { Sense::click() };
+        let resp = named(ui.interact(slot, ui.scope_id().with(("phone-view", i)), sense), label);
+        let on = app.np_tab == view && !off;
+        let color = if off { theme::text_faint() } else { lit(on) };
+        let text = widgets::galley(ui, label, theme::semibold(13.0), color, w - 6.0);
+        ui.painter().galley(slot.center() - text.size() / 2.0, text, color);
+        if resp.clicked() {
+            app.np_tab = if on { NpTab::Art } else { view };
+        }
     }
 }
 

@@ -141,7 +141,7 @@ pub fn own_row() -> bool {
 }
 
 fn decide(data_dir: &std::path::Path) -> bool {
-    if std::env::var_os("YTM_NATIVE_TITLEBAR").is_some() {
+    if std::env::var_os("YTM_NATIVE_TITLEBAR").is_some() || crate::phone::on() {
         return false;
     }
     if cfg!(target_os = "linux") {

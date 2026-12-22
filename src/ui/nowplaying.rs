@@ -86,7 +86,7 @@ pub fn overlay(app: &mut App, ctx: &egui::Context, now: f64) {
                     ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
                 }
             }
-            let [pad_x, pad_y] = look.now_playing.fullscreen_padding.filter(|_| app.fullscreen).unwrap_or([32.0, 20.0]);
+            let [pad_x, pad_y] = look.now_playing.fullscreen_padding.filter(|_| app.fullscreen).unwrap_or(if crate::phone::narrow() { [14.0, 8.0] } else { [32.0, 20.0] });
             let area = rect.shrink2(vec2(pad_x, pad_y));
             let behind = behind_panel(app, ui.ctx(), area, now);
             backdrop(app, ui, sheet, shown, now, behind);
@@ -259,7 +259,7 @@ fn backdrop(app: &mut App, ui: &mut Ui, rect: Rect, clip: Rect, now: f64, behind
         visualizer(app, &painter, rect);
         // The bars change every ~21 ms: 30 fps, like the animated layer, without drawing
         // Now playing at the screen's full rate.
-        ctx.request_repaint_after(std::time::Duration::from_millis(33));
+        ctx.request_repaint_after(crate::phone::gap(std::time::Duration::from_millis(33), std::time::Duration::from_millis(66)));
     }
 }
 
@@ -430,6 +430,10 @@ fn classic_header(app: &mut App, ui: &mut Ui, header: Rect, heard: &crate::model
         ui.add_space(super::titlebar::right_gap(ui.ctx(), ui.max_rect(), 0.0));
         let menu_right = ui.cursor().right();
         options_menu(app, ui, heard, lyrics_menu, false);
+        // A finger has no pointer to bring them out with: a phone has them on its bar.
+        if crate::phone::narrow() {
+            return Rect::NOTHING;
+        }
         // Just the ⋯ menu until the pointer comes near it; then Lyrics, Up next and full
         // screen slide out to its left, and stay while one of them has keyboard focus.
         // Their full width and whether one has focus, from the last frame they showed.
@@ -1403,7 +1407,7 @@ fn cover_column(app: &mut App, ui: &mut Ui, col: Rect, track: &crate::model::Tra
             app.record_angle = (app.record_angle + dt * std::f64::consts::TAU / cs.spin_secs.max(4.0) as f64) % std::f64::consts::TAU;
             // At the usual 30 fps a huge disc's edge visibly steps, and paused nothing would draw it at all.
             if !app.window_hidden {
-                super::pace::repaint_after(ui.ctx(), std::time::Duration::from_millis(16));
+                super::pace::repaint_after(ui.ctx(), crate::phone::gap(std::time::Duration::from_millis(16), std::time::Duration::from_millis(50)));
             }
         }
         let angle = if cs.shape == Shape::Record { app.record_angle as f32 } else { 0.0 };
@@ -2431,7 +2435,7 @@ fn synced(app: &mut App, ui: &mut Ui, rect: Rect, id: &str, lyrics: &Lyrics, now
             ui.ctx().request_repaint();
         } else {
             // Smooth, without following a fast monitor: frame rate is the main CPU and GPU cost.
-            super::pace::repaint_after(ui.ctx(), std::time::Duration::from_millis(16));
+            super::pace::repaint_after(ui.ctx(), crate::phone::gap(std::time::Duration::from_millis(16), std::time::Duration::from_millis(50)));
         }
     }
     // The extension's `.autoscroll-resume-button` (YouTube Music's rem is 10 px): a frosted

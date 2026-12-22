@@ -448,7 +448,7 @@ fn centered(area: Rect, size: Vec2, frame: Vec2, scale: f32, zoom: f32) -> Place
 
 /// Below the full window's minimum size (points), with a little slack for rounding.
 fn too_small(size: Vec2) -> bool {
-    size.x < crate::MIN_SIZE[0] - 1.0 || size.y < crate::MIN_SIZE[1] - 1.0
+    size.x < crate::phone::min_size()[0] - 1.0 || size.y < crate::phone::min_size()[1] - 1.0
 }
 
 /// The frame around the window's inside (points).
@@ -1304,7 +1304,7 @@ impl Mini {
         if !too_small(p.size()) {
             return p;
         }
-        let min = Vec2::from(crate::MIN_SIZE);
+        let min = Vec2::from(crate::phone::min_size());
         // Test runs stay off-screen, where they are.
         match (self.screens.work_area)().filter(|_| std::env::var_os("YTM_BACKGROUND").is_none()) {
             Some(area) => {
@@ -1358,7 +1358,7 @@ impl Mini {
             }
         }
         self.small = Some((size, now, true));
-        let target = size.max(Vec2::from(crate::MIN_SIZE));
+        let target = size.max(Vec2::from(crate::phone::min_size()));
         log::info!("full window {size:?} is below the minimum size; growing to {target:?}");
         ctx.send_viewport_cmd(ViewportCommand::InnerSize(target));
         // Test runs stay off-screen, where they are.
@@ -1480,7 +1480,7 @@ impl Mini {
             ctx.send_viewport_cmd(ViewportCommand::MaxInnerSize(vec2(max, h)));
         } else {
             ctx.send_viewport_cmd(ViewportCommand::MaxInnerSize(Vec2::INFINITY));
-            ctx.send_viewport_cmd(ViewportCommand::MinInnerSize(Vec2::from(crate::MIN_SIZE)));
+            ctx.send_viewport_cmd(ViewportCommand::MinInnerSize(Vec2::from(crate::phone::min_size())));
         }
         self.limits_scale = Some(ctx.pixels_per_point());
     }

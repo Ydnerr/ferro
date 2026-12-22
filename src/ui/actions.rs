@@ -829,6 +829,9 @@ impl App {
         if back {
             self.nav_back(ctx);
         }
+        if crate::phone::goes_back() {
+            self.phone_back(ctx);
+        }
         if fwd {
             self.nav_forward();
         }

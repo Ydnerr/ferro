@@ -1752,7 +1752,8 @@ impl App {
             wheel: wheel::Glide::default(),
             autoscroll: autoscroll::Autoscroll::default(),
             np_open: false,
-            np_tab: if get("np_art").is_some_and(|v| v == "1") { NpTab::Art } else { NpTab::Lyrics },
+            // A phone shows one or the other: the cover, until something else is picked.
+            np_tab: if get("np_art").map_or(crate::phone::on(), |v| v == "1") { NpTab::Art } else { NpTab::Lyrics },
             related: Default::default(),
             queue_open: get("queue_open").is_some_and(|v| v == "1"),
             suggested: Default::default(),
@@ -2008,6 +2009,21 @@ impl App {
         } else if let Some(p) = self.back.pop() {
             self.forward.push(std::mem::replace(&mut self.page, p));
             self.page_loaded();
+        }
+    }
+
+    /// A phone's Back: a step back in Settings, whose categories are pages there, then as
+    /// everywhere, and from the first page out of the app, where the music goes on.
+    fn phone_back(&mut self, ctx: &egui::Context) {
+        let settings = self.settings_open && !self.np_open && !self.fullscreen && crate::phone::narrow();
+        if settings && !self.settings_query.is_empty() {
+            self.settings_query.clear();
+        } else if settings && self.settings_page {
+            self.settings_page = false;
+        } else if self.fullscreen || self.np_open || self.settings_open || self.search_all_shown().is_some() || !self.back.is_empty() {
+            self.nav_back(ctx);
+        } else {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
         }
     }
 
@@ -2335,6 +2351,9 @@ impl App {
     }
 
     fn bar_height(&self) -> f32 {
+        if crate::phone::narrow() {
+            return shell::phone_bar_height(self);
+        }
         let c = &self.look().chrome;
         if c.player_bar == crate::preset::PlayerBar::Floating { c.bar_height + c.bar_margin[1] } else { c.bar_height }
     }
@@ -2805,7 +2824,7 @@ impl eframe::App for App {
             // The progress line and the time glide with the extrapolated position
             // (`position_smooth`), which needs a frame to show each step: at 4 fps it stepped.
             // A line a few pixels a second needs no more than the now-playing view's 30.
-            pace::repaint_after(ctx, Duration::from_millis(33));
+            pace::repaint_after(ctx, crate::phone::gap(Duration::from_millis(33), Duration::from_millis(100)));
         } else if self.buffering {
             ctx.request_repaint_after(Duration::from_millis(250));
         }
@@ -2845,6 +2864,8 @@ impl eframe::App for App {
         }
         self.sync_spectrum();
         let screen = ctx.content_rect();
+        crate::phone::sync(&ctx);
+        let phone = crate::phone::narrow();
 
         self.sync_look();
         self.art_blend = self.art_blend_at(now);
@@ -2981,12 +3002,13 @@ impl eframe::App for App {
             bar
         });
         // The sidebar goes down beside a floating bar: the bar's panel comes after it then.
-        let beside_bar = app_style.sidebar_full_height && look.chrome.player_bar == crate::preset::PlayerBar::Floating && !self.fullscreen && !covered;
+        let beside_bar = app_style.sidebar_full_height && look.chrome.player_bar == crate::preset::PlayerBar::Floating && !self.fullscreen && !covered && !phone;
         // What of the sidebar is below the Settings sheet's region.
         let mut side_foot = None;
         if !self.fullscreen && !beside_bar {
             let pages = theme::set_mode(&ctx, bar_light);
-            let floating = look.chrome.player_bar == crate::preset::PlayerBar::Floating;
+            // A phone's bar sits on the window's bottom edge in every theme.
+            let floating = look.chrome.player_bar == crate::preset::PlayerBar::Floating && !phone;
             let bar_alpha = app_style.bar_alpha.clamp(0.0, 1.0);
             let frame = if floating {
                 let [x, y] = look.chrome.bar_margin;
@@ -3058,7 +3080,8 @@ impl eframe::App for App {
             let full_side = shell::sidebar_w(self, &ctx);
             let collapse = shell::sidebar_collapse(self, &ctx);
             let side_w = full_side - (full_side - shell::rail_w(self)) * collapse;
-            let side = egui::Panel::left("nav").resizable(false)
+            // A phone has tabs along the bottom instead (see `shell::phone_bar`).
+            let side = (!phone).then(|| egui::Panel::left("nav").resizable(false)
                 .exact_size(side_w)
                 .frame(side_frame)
                 .show_separator_line(false)
@@ -3072,14 +3095,14 @@ impl eframe::App for App {
                         shell::vgradient(ui.painter(), band, Color32::TRANSPARENT, shell::base_color(self));
                     }
                     shell::sidebar(self, ui)
-                });
+                }).response.rect);
             // Once it's all the way open, and Now Playing isn't over it: its edge drags.
-            if collapse < 0.01 && !shell::is_rail(self) && (np == 0.0 || shell::sidebar_resizing(&ctx)) {
-                shell::sidebar_resize_handle(self, &ctx, side.response.rect - side_frame.outer_margin);
+            if let Some(side) = side.filter(|_| collapse < 0.01 && !shell::is_rail(self) && (np == 0.0 || shell::sidebar_resizing(&ctx))) {
+                shell::sidebar_resize_handle(self, &ctx, side - side_frame.outer_margin);
             } else {
                 shell::sidebar_resize_settle(self, &ctx);
             }
-            if beside_bar {
+            if let Some(side) = side.filter(|_| beside_bar) {
                 let [x, y] = look.chrome.bar_margin;
                 let r = egui::Panel::bottom("player").resizable(false)
                     .exact_size(self.bar_height())
@@ -3088,9 +3111,9 @@ impl eframe::App for App {
                     .show(ui, |ui| ui.max_rect())
                     .inner;
                 // Now playing covers the sidebar: as it opens, the bar goes where it is without one.
-                let slot = r.with_min_x(r.left() - side.response.rect.width());
+                let slot = r.with_min_x(r.left() - side.width());
                 floating_slot = Some(shell::floating_rect_beside(look, slot, r.left()).lerp_towards(&shell::floating_rect(look, slot), np));
-                side_foot = Some(side.response.rect.with_min_y(screen.bottom() - self.bar_height()));
+                side_foot = Some(side.with_min_y(screen.bottom() - self.bar_height()));
             }
             let q = theme::anim_bool(&ctx, "queue-drawer", self.queue_open && !self.np_open, 0.25).min(1.0);
             if q > 0.01 && screen.width() < 1000.0 {
@@ -3124,7 +3147,7 @@ impl eframe::App for App {
             }
             let sheet = app_style.sheet.map_or((Color32::TRANSPARENT, 0), |[a, r]| (theme::glass(a), r as u8));
             let _content = egui::CentralPanel::default()
-                .frame(egui::Frame::new().fill(sheet.0).corner_radius(egui::CornerRadius { nw: sheet.1, ne: 0, sw: 0, se: 0 }).inner_margin(egui::Margin { left: 28, right: 0, top: titlebar::top_margin(14, 42.0), bottom: 0 }))
+                .frame(egui::Frame::new().fill(sheet.0).corner_radius(egui::CornerRadius { nw: sheet.1, ne: 0, sw: 0, se: 0 }).inner_margin(egui::Margin { left: if phone { 12 } else { 28 }, right: 0, top: if phone { 8 } else { titlebar::top_margin(14, 42.0) }, bottom: 0 }))
                 .show(ui, |ui| {
                     let glass = crate::shader::glass_ready() && !light;
                     let under_top = glass && app_style.glass.top_bar.is_some();
@@ -3160,8 +3183,8 @@ impl eframe::App for App {
                     shell::top_bar(self, &mut row)
                 });
             #[cfg(target_os = "macos")]
-            {
-                let open_right = side.response.rect.left() + full_side - f32::from(side_frame.outer_margin.right);
+            if let Some(side) = side {
+                let open_right = side.left() + full_side - f32::from(side_frame.outer_margin.right);
                 let r = titlebar::sidebar_button_rect(&ctx, open_right, _content.inner, collapse);
                 shell::macos_sidebar_button(self, ui, r);
             }
@@ -3241,6 +3264,22 @@ impl eframe::App for App {
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
         self.zoom = ctx.zoom_factor();
         dev::dev_script(ctx, raw);
+        if crate::phone::on() && crate::phone::take_back(&mut raw.events) {
+            let open = self.dialog.is_some()
+                || !self.download_confirmations.is_empty()
+                || self.palette.is_open()
+                || egui::Popup::is_any_open(ctx)
+                || ctx.memory(|m| m.top_modal_layer()).is_some();
+            if let Some(id) = ctx.memory(|m| m.focused()).filter(|_| ctx.text_edit_focused()) {
+                // The box being typed in first, and the phone's keyboard goes with it.
+                ctx.memory_mut(|m| m.surrender_focus(id));
+            } else if open {
+                // A menu or dialog closes on Esc.
+                raw.events.extend([true, false].map(|pressed| egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE }));
+            } else {
+                crate::phone::page_back();
+            }
+        }
         if self.focus_mini_active
             && raw.events.iter().any(|e| matches!(e, egui::Event::PointerButton { pressed: true, .. }))
         {
@@ -3744,7 +3783,7 @@ fn fit_window_to_monitor(ctx: &egui::Context) {
     ctx.data_mut(|d| d.insert_temp(done, true));
     // A saved size below the minimum (closed while minimized saves a tiny one, which
     // eframe restores as-is) would open a window too small to see: start over centred.
-    let min = egui::Vec2::from(crate::MIN_SIZE);
+    let min = egui::Vec2::from(crate::phone::min_size());
     if maximized != Some(true) && (outer.width() < min.x || outer.height() < min.y) {
         // On its own monitor, which on a second one doesn't start at the desktop's (0, 0).
         // Only Windows says where that is; elsewhere the monitor's size from there.

@@ -16,6 +16,7 @@ player-fit-video = Sesuaikan dengan layar
 player-fill-video = Penuhi layar
 player-comments = Komentar
 player-related = Terkait
+player-cover = Sampul
 player-loading-related = Memuat yang terkait…
 player-no-related = Tidak ada yang terkait untuk lagu ini
 player-related-load-failed = Tidak dapat memuat musik terkait
