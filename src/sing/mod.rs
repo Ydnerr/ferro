@@ -114,7 +114,8 @@ pub fn dir() -> PathBuf {
 
 /// Whether this platform can run Sing at all.
 pub fn supported() -> bool {
-    install::RUNTIME.is_some()
+    // The runtime it downloads is built for glibc: musl (Alpine, postmarketOS) can't load it.
+    install::RUNTIME.is_some() && !cfg!(target_env = "musl")
 }
 
 /// What the user set, read by every song's `Sing` as it plays.

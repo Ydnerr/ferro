@@ -606,6 +606,17 @@ fn has_runtime() -> bool {
     std::env::split_paths(&path).any(|dir| ["node", "deno"].iter().any(|n| dir.join(exe(n)).is_file()))
 }
 
+/// yt-dlp as the system has it, where the builds on GitHub don't run: they're for glibc,
+/// and Alpine and postmarketOS have musl. Their package is yt-dlp with its own Python, and
+/// the system keeps it up to date.
+fn system_ytdlp() -> Option<PathBuf> {
+    if !cfg!(target_env = "musl") {
+        return None;
+    }
+    let path = std::env::var_os("PATH")?;
+    std::env::split_paths(&path).map(|dir| dir.join(BIN)).find(|bin| bin.is_file())
+}
+
 /// `work`, on a thread where it may block, with a flag that's set once `cancel` says what
 /// it's for is moot, or once this is dropped: it's to end soon after.
 async fn while_wanted<T: Send + 'static>(cancel: Cancel<'_>, work: impl FnOnce(&AtomicBool) -> T + Send + 'static) -> Result<T, tokio::task::JoinError> {
@@ -654,7 +665,10 @@ async fn with_newer<T, F: Future<Output = (Option<SystemTime>, anyhow::Result<T>
 /// (`Cancelled`).
 pub async fn resolve(http: &reqwest::Client, data_dir: &Path, cookie: &str, video_id: &str, format: Format, cancel: Cancel<'_>) -> anyhow::Result<Stream> {
     let until = Instant::now() + FETCH_WAIT;
-    let (bin, newer) = ensure(http, data_dir, YTDLP, until, cancel).await?;
+    let (bin, newer) = match system_ytdlp() {
+        Some(bin) => (bin, None),
+        None => ensure(http, data_dir, YTDLP, until, cancel).await?,
+    };
     // Signed in, yt-dlp can't get at the audio without solving YouTube's challenges: with
     // Node or Deno installed, or the Node fetched for it. Until that's here, QuickJS, at
     // about twice the time a song.
