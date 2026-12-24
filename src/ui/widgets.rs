@@ -2599,7 +2599,7 @@ pub fn track_row_with_artist_links(ui: &mut Ui, t: &Track, o: &RowOpts, video_id
             }
         }
         None => {
-            if let Some(d) = t.duration {
+            if let Some(d) = t.duration.filter(|_| dur_w > 0.0) {
                 digits_at(ui, pos2(right, cy), &super::fmt_time(d), theme::regular(13.0), dim);
             }
         }

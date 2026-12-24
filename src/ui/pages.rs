@@ -324,7 +324,8 @@ fn song_grid(ui: &mut Ui, rows_ctx: &Rows, liked: &HashSet<String>, acts: &mut V
     // On a phone the next column shows a little.
     let col_w = ((avail + 16.0) / cols - if crate::phone::narrow() { 48.0 } else { 16.0 }).max(1.0);
     let mut picked = None;
-    let dur_w = widgets::list_dur_w(tracks.iter().copied());
+    // Nor is there room for the length next to a title.
+    let dur_w = if crate::phone::narrow() { 0.0 } else { widgets::list_dur_w(tracks.iter().copied()) };
     let (_, reached_end) = h_scroll(ui, id, nudge, tracks.len().div_ceil(rows.max(1)), col_w, 16.0, |ui| {
         ui.spacing_mut().item_spacing.x = 16.0;
         for (c, col) in tracks.chunks(rows.max(1)).enumerate() {
