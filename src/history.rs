@@ -17,6 +17,7 @@ use crossbeam_channel::{Receiver, Sender};
 use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::audio::AudioStatus;
+use crate::model::{Link, Thumb, Track};
 
 const FILE: &str = "history.db";
 const BACKUP: &str = "history-backup.db";
@@ -120,6 +121,8 @@ enum Msg {
 
 /// What the writer reports back, for the UI to show.
 pub enum Note {
+    /// The songs played last, newest first.
+    Recent(Vec<Track>),
     Cleared,
     Exported(usize),
     Failed(String),
@@ -303,7 +306,11 @@ fn run(dir: &Path, status: &AudioStatus, rx: &Receiver<Msg>, notes: &Sender<Note
     backup_if_due(&db, dir);
     let mut row: Option<Row> = None;
     let heard = |r: &Row| status.listened_us().saturating_sub(r.since) / 1000;
+    let mut changed = true;
     loop {
+        if std::mem::take(&mut changed) {
+            log_err(recent(&db).map(|songs| drop(notes.send(Note::Recent(songs)))));
+        }
         let msg = match rx.recv_timeout(TICK) {
             Ok(m) => m,
             Err(crossbeam_channel::RecvTimeoutError::Timeout) => {
@@ -315,6 +322,7 @@ fn run(dir: &Path, status: &AudioStatus, rx: &Receiver<Msg>, notes: &Sender<Note
             }
             Err(crossbeam_channel::RecvTimeoutError::Disconnected) => break,
         };
+        changed = matches!(msg, Msg::Begin { .. } | Msg::Retag(_) | Msg::Drop | Msg::Clear);
         match msg {
             Msg::Begin { song, account, context, started_ms, since } => {
                 if let Some(r) = row.take() {
@@ -523,6 +531,35 @@ fn begin(db: &mut Connection, song: &Song, account: Option<&str>, context: Optio
     Ok(id)
 }
 
+/// The last songs played, newest first, each once.
+fn recent(db: &Connection) -> anyhow::Result<Vec<Track>> {
+    let mut artists = db.prepare("SELECT name, artist_id FROM song_artists WHERE song_id = ?1 ORDER BY pos")?;
+    let mut songs = db.prepare(
+        "SELECT s.id, s.title, s.album, s.album_id, s.length_ms, s.art FROM plays p JOIN songs s ON s.id = p.song_id
+         GROUP BY s.id ORDER BY max(p.id) DESC LIMIT 20",
+    )?;
+    let songs = songs.query_map([], |r| {
+        let id: String = r.get(0)?;
+        Ok(Track {
+            artists: artists.query_map([&id], |a| Ok(Link { name: a.get(0)?, id: a.get(1)? }))?.collect::<Result<_, _>>()?,
+            title: r.get(1)?,
+            album: r.get::<_, Option<String>>(2)?.map(|name| Ok::<_, rusqlite::Error>(Link { name, id: r.get(3)? })).transpose()?,
+            duration: r.get::<_, Option<u32>>(4)?.map(|ms| ms / 1000),
+            thumbs: r.get::<_, Option<String>>(5)?.map(thumb).into_iter().collect(),
+            id,
+            ..Track::default()
+        })
+    })?;
+    Ok(songs.collect::<Result<_, _>>()?)
+}
+
+/// A song's art, whose size isn't kept: a video's is 16:9 where YouTube cut it, 4:3 as it
+/// first made it.
+fn thumb(url: String) -> Thumb {
+    let height = if !url.contains("i.ytimg.com") { 480 } else if url.contains("sqp=") { 270 } else { 360 };
+    Thumb { url, width: 480, height }
+}
+
 fn retag(db: &mut Connection, id: i64, song: &Song) -> anyhow::Result<()> {
     let tx = db.transaction()?;
     upsert_song(&tx, song)?;
@@ -687,6 +724,21 @@ mod tests {
         assert!(!counts(29_000, Some(29_000)));
         assert!(!counts(239_000, None) && counts(240_000, None));
         assert!(skipped(10_000, "changed") && !skipped(10_000, "done") && !skipped(31_000, "changed"));
+    }
+
+    #[test]
+    fn the_last_songs_come_first_and_once() {
+        let dir = temp_dir();
+        let mut db = open(&dir).unwrap();
+        for id in ["a", "b", "a"] {
+            begin(&mut db, &Song { album: Some((None, "Album".into())), art: Some("https://i.ytimg.com/vi/a/hqdefault.jpg".into()), ..song(id) }, None, None, 1).unwrap();
+        }
+        let songs = recent(&db).unwrap();
+        assert_eq!(songs.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["a", "b"]);
+        assert_eq!((songs[0].artist_line().as_str(), songs[0].duration, songs[0].thumbs[0].height), ("Artist", Some(200), 360));
+        assert_eq!(songs[0].album, Some(Link { name: "Album".into(), id: None }));
+        drop(db);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

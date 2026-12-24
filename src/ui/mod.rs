@@ -806,6 +806,8 @@ pub struct App {
     /// Settings › Storage › Keep listening history, and the history itself.
     listening_on: bool,
     listening: crate::history::History,
+    /// The songs played last, first on a phone's Home.
+    played: Vec<crate::model::Track>,
     /// Settings › Playback › Find speakers on your network, which network speakers need.
     local_network: bool,
     backup_prompt: BackupPrompt,
@@ -1561,6 +1563,7 @@ impl App {
             audio_cache_gb,
             listening_on,
             listening,
+            played: Vec::new(),
             local_network: get("local_network").is_some_and(|v| v == "1"),
             backup_prompt: BackupPrompt::default(),
             reveal_backup_setting: false,

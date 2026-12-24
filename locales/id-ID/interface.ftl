@@ -3,6 +3,7 @@
 ui-try-again = Coba lagi
 ui-new-playlist = Playlist baru
 ui-play = Putar
+ui-play-all = Putar semua
 ui-pause = Jeda
 ui-previous = Sebelumnya
 ui-next = Berikutnya

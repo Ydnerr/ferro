@@ -758,11 +758,17 @@ pub fn chip(ui: &mut Ui, label: &str, selected: bool) -> Response {
     chip_at_least(ui, label, selected, 0.0)
 }
 
+/// A chip's label, which is 28 narrower than the chip.
+pub fn chip_label(ui: &Ui, label: &str, selected: bool) -> std::sync::Arc<egui::Galley> {
+    let chips = &crate::preset::active().app.chip_look;
+    let weight = if selected { chips.selected_weight.unwrap_or(chips.weight) } else { chips.weight };
+    ui.painter().layout_no_wrap(label.to_owned(), theme::weighted(weight, 13.5), Color32::PLACEHOLDER)
+}
+
 /// A chip at least `width` wide, its label in the middle: a row of them sharing a width.
 pub fn chip_at_least(ui: &mut Ui, label: &str, selected: bool, width: f32) -> Response {
     let chips = &crate::preset::active().app.chip_look;
-    let weight = if selected { chips.selected_weight.unwrap_or(chips.weight) } else { chips.weight };
-    let text = ui.painter().layout_no_wrap(label.to_owned(), theme::weighted(weight, 13.5), Color32::PLACEHOLDER);
+    let text = chip_label(ui, label, selected);
     let (rect, resp) = ui.allocate_exact_size(vec2((text.size().x + 28.0).max(width), chips.height), Sense::click());
     let resp = named(resp, label).on_hover_cursor(egui::CursorIcon::PointingHand);
     let h = theme::anim_bool(ui.ctx(), resp.id.with("h"), resp.hovered(), 0.15);
@@ -2795,6 +2801,8 @@ impl<'a> HeaderButton<'a> {
 /// given. Where the title wouldn't fit on one line beside them, those with an icon show only
 /// that. Returns the arrow clicks and which button was clicked.
 pub fn shelf_header_buttons(ui: &mut Ui, title: &str, strap: Option<&str>, strap_thumb: Option<&str>, arrows: Option<(bool, bool)>, buttons: &[HeaderButton], hide: Option<&mut bool>) -> ((bool, bool), Option<usize>) {
+    // A finger moves the shelf itself, and the card cut off at the edge says there's more.
+    let arrows = arrows.filter(|_| !crate::phone::on());
     let mut res = (false, false);
     let mut clicked = None;
     let look = &crate::preset::active().app;
@@ -3110,7 +3118,8 @@ fn scroll_strip<R>(
         (target, coast) = (None, None);
         stop_glide(ui.ctx());
     }
-    let viewport = page_width_for(stops, page_widths, target.unwrap_or(current), full);
+    let phone = crate::phone::on();
+    let viewport = if phone { full } else { page_width_for(stops, page_widths, target.unwrap_or(current), full) };
     let drag_max = (content_width - viewport).max(0.0);
     match drag {
         ShelfDrag::Move(dx) => {
@@ -3119,7 +3128,12 @@ fn scroll_strip<R>(
             held = Some((current - dx).clamp(0.0, drag_max));
         }
         ShelfDrag::Coast(dx) => {
-            let c = (current - dx).clamp(0.0, drag_max);
+            let mut c = (current - dx).clamp(0.0, drag_max);
+            if phone {
+                // It comes to rest with a card at its left edge.
+                c = xs.iter().copied().min_by(|a, b| (a - c).abs().total_cmp(&(b - c).abs())).unwrap_or(c).min(drag_max);
+                reached_end = has_more && drag_max - c < 0.5;
+            }
             ui.ctx().animate_value_with_time(anim_id, current, 0.0);
             coast = Some(c);
             ui.ctx().data_mut(|d| d.insert_temp(coast_id, c));
@@ -3146,8 +3160,9 @@ fn scroll_strip<R>(
         // At either end, that end's card is whole: its shadow reaches past the shelf into
         // the page's margin instead of being cut off at the shelf's edge.
         let (clip, start) = (ui.clip_rect(), ui.max_rect().left());
-        let left = if clip.left() - start < 0.5 { clip.left() - SHADOW_ROOM } else { clip.left() };
-        let right = if start + content_width - clip.right() < 0.5 { clip.right() + SHADOW_ROOM } else { clip.right() };
+        // A phone's go on to the edge of the screen.
+        let left = if phone || clip.left() - start < 0.5 { clip.left() - SHADOW_ROOM } else { clip.left() };
+        let right = if phone || start + content_width - clip.right() < 0.5 { clip.right() + SHADOW_ROOM } else { clip.right() };
         ui.set_clip_rect(Rect::from_x_y_ranges(left..=right, clip.y_range()).intersect(page_clip));
         ui.set_min_width(content_width);
         add(ui)

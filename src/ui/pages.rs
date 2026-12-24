@@ -321,7 +321,8 @@ fn song_grid(ui: &mut Ui, rows_ctx: &Rows, liked: &HashSet<String>, acts: &mut V
     // Columns of about 360 that fill the width exactly, as the shelf shows whole ones only.
     let avail = ui.available_width();
     let cols = ((avail + 16.0) / (360.0 + 16.0)).round().max(1.0);
-    let col_w = ((avail + 16.0) / cols - 16.0).max(1.0);
+    // On a phone the next column shows a little.
+    let col_w = ((avail + 16.0) / cols - if crate::phone::narrow() { 48.0 } else { 16.0 }).max(1.0);
     let mut picked = None;
     let dur_w = widgets::list_dur_w(tracks.iter().copied());
     let (_, reached_end) = h_scroll(ui, id, nudge, tracks.len().div_ceil(rows.max(1)), col_w, 16.0, |ui| {
@@ -666,7 +667,7 @@ fn home(app: &mut App, ui: &mut Ui, now: f64) {
     {
         ui.add_space(6.0);
         let g = arrive::group(ui, "home-chips");
-        ui.horizontal_wrapped(|ui| {
+        let chips = |ui: &mut Ui| {
             ui.spacing_mut().item_spacing = vec2(10.0, 10.0);
             for (i, c) in h.chips.iter().enumerate() {
                 if arrive::item(ui, g, i, 6.0, |ui| chip(ui, browse_label(&c.title), c.selected)).clicked() {
@@ -674,7 +675,18 @@ fn home(app: &mut App, ui: &mut Ui, now: f64) {
                     app.actions.push(Action::HomeChip(params));
                 }
             }
-        });
+        };
+        if crate::phone::on() {
+            let widths: Vec<f32> = h.chips.iter().map(|c| widgets::chip_label(ui, browse_label(&c.title), c.selected).size().x + 28.0).collect();
+            widgets::h_scroll_widths(ui, "home-chips", 0, &widths, 10.0, chips);
+        } else {
+            ui.horizontal_wrapped(chips);
+        }
+    }
+    let rows = Rows::new(app, now);
+    // On a phone the songs played last come first, also while the rest is on its way.
+    if crate::phone::on() && !app.played.is_empty() && app.home.as_ref().is_none_or(|h| h.chips.iter().all(|c| !c.selected)) {
+        song_grid(ui, &rows, &app.liked, &mut app.actions, "home-played", crate::tr!("nav-song-mix"), None, &app.played, 4, true, false, None);
     }
     // A refresh keeps showing the current feed; the skeleton is only for an empty one.
     if app.home.as_ref().is_none_or(|h| app.home_loading && h.shelves.is_empty()) {
@@ -682,7 +694,6 @@ fn home(app: &mut App, ui: &mut Ui, now: f64) {
         return;
     }
     let widescreen = app.home_videos && app.home_video_widescreen;
-    let rows = Rows::new(app, now);
     let Some(h) = &app.home else { return };
     if h.shelves.is_empty() {
         ui.add_space(40.0);
