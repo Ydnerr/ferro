@@ -213,8 +213,11 @@ Report it [here](https://github.com/Ydnerr/Rolex_cheip_build/issues), with the p
 - **Made for a thumb.** Home, Explore, Library and Settings are tabs along the bottom, under a row with the song playing. In Now playing, the same place holds the seek line, the buttons, and Cover, Lyrics, Up next and Related.
 - **Fits a small screen.** The desktop layout needs 760 points, this one is made for 360. In Settings a control that has no room beside its text goes under it.
 - **The phone's Back button** closes a menu, a category, a page, one step at a time, and goes to the home screen from the first page.
+- **Home starts with your songs.** Song mix has the last 20 you played, in rows to swipe through, with one button to play them all. The other shelves stop at a card's edge.
 - **Goes easy on the phone.** What only moves along with the music is drawn 10 to 20 times a second instead of 30 to 60, and the package starts it without the animated background. On a Redmi 4A a song takes about 5% of the CPU and 160 MB of memory.
 - **The phone's volume buttons** alone say how loud it plays.
+- **Gives the sound card back.** Half a second after a pause another app can play, on phones where only one can at a time.
+- **Japanese, Chinese and Korean titles** are readable on Alpine, whose fonts are in another place than those of other systems. They need `font-noto-cjk`.
 - **Runs on musl.** yt-dlp comes from the system. Sing (turning the singer down) is left out, because what it needs is built for glibc.
 
 On a desktop nothing changes. Everything else is as in [the original](https://github.com/grapedjuice/ytm-rs#features).
@@ -227,25 +230,28 @@ On a desktop nothing changes. Everything else is as in [the original](https://gi
 
 ## The patches
 
-The changes to Aeri itself are two commits on top of the original's [`6401346`](https://github.com/grapedjuice/ytm-rs/commit/64013465633b47a5571377937e301a7be4128304):
+The changes to Aeri itself are six commits on top of the original's [`6401346`](https://github.com/grapedjuice/ytm-rs/commit/64013465633b47a5571377937e301a7be4128304):
 
 | Commit | What it changes |
 | --- | --- |
 | [A layout for phones](https://github.com/Ydnerr/ytm-rs/commit/fff6145cbadcd3bc3d61435a8d5b8fcd6ccd3005) | Everything under [What is different](#what-is-different) but the last point. Most of it is in `src/phone.rs` and `src/ui` |
 | [musl: the system's yt-dlp, and no Sing](https://github.com/Ydnerr/ytm-rs/commit/5ddf528f64645faa28e3b42e27ef4b44f38538f1) | Two small edits, in `src/ytdlp.rs` and `src/sing/mod.rs` |
+| [Titles in Japanese, Chinese and Korean](https://github.com/Ydnerr/ytm-rs/commit/4259f23886fc0fb67f33fb6d4c5441315e5985b5) | One line in `src/theme.rs` |
+| [The sound card is free after a pause](https://github.com/Ydnerr/ytm-rs/commit/4cd683e36b35a2482624842d5f2b63317ddefdac) | `src/audio.rs` |
+| [Home starts with the songs played last](https://github.com/Ydnerr/ytm-rs/commit/86131097fa3cae29b667837b3b3d53ac5577fcfc) | `src/history.rs`, `src/ui/pages.rs` and `src/ui/widgets.rs` |
+| [More of a title fits in its rows](https://github.com/Ydnerr/ytm-rs/commit/21d05ff6d3f875f879990f1b21551d6c428785dc) | `src/ui/widgets.rs` |
 
-To put them on a copy of the original:
+To put them on a copy of the original, take them from this branch:
 
 ```sh
 git clone https://github.com/grapedjuice/ytm-rs.git
 cd ytm-rs
 git checkout -b phone 6401346
-wget https://github.com/Ydnerr/ytm-rs/commit/fff6145cbadcd3bc3d61435a8d5b8fcd6ccd3005.patch
-wget https://github.com/Ydnerr/ytm-rs/commit/5ddf528f64645faa28e3b42e27ef4b44f38538f1.patch
-git am fff6145*.patch 5ddf528*.patch
+git fetch https://github.com/Ydnerr/ytm-rs.git phone
+git cherry-pick fff6145 5ddf528 4259f23 4cd683e 8613109 21d05ff
 ```
 
-On a newer version of the original use `git am -3`. It stops where the original has changed the same lines, and those are yours to sort out.
+On a newer version of the original it stops where the original has changed the same lines, and those are yours to sort out.
 
 The changes to Cheip OS' shell are listed under [On Cheip OS](#on-cheip-os).
 
