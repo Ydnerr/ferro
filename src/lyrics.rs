@@ -1408,11 +1408,11 @@ fn netease_lyrics(value: &Value, song_ms: i32) -> Vec<Lyrics> {
 fn from_lrclib(hits: &[Value], dur_ms: i32) -> Vec<Lyrics> {
     let off = |h: &Value| h["duration"].as_f64().map_or(i32::MAX, |d| ((d * 1000.0) as i32 - dur_ms).abs());
     let text = |h: &Value, k: &str| h[k].as_str().filter(|t| !t.trim().is_empty()).map(str::to_owned);
-    let Some(best) = hits
-        .iter()
-        .filter(|h| h["instrumental"] != true && off(h) <= 3000)
-        .min_by_key(|h| (text(h, "syncedLyrics").is_none(), off(h)))
-    else {
+    // Some were sent in half done: their last line comes long before the others'.
+    let end = |h: &Value| text(h, "syncedLyrics").and_then(|t| parse_lrc(&t, dur_ms).iter().rfind(|l| !l.text.is_empty()).map(|l| l.start)).unwrap_or(0);
+    let near: Vec<&Value> = hits.iter().filter(|h| h["instrumental"] != true && off(h) <= 3000).collect();
+    let last = near.iter().map(|h| end(h)).max().unwrap_or(0);
+    let Some(best) = near.into_iter().min_by_key(|h| (text(h, "syncedLyrics").is_none(), end(h) < last - 10_000, off(h))) else {
         return vec![];
     };
     let mut out = Vec::new();
@@ -3016,6 +3016,17 @@ Two");
         assert_eq!(got[0].lines.iter().find(|l| !l.instrumental).unwrap().text, "synced");
         // Nothing within 3 s: nothing, rather than another song's lyrics.
         assert!(from_lrclib(&hits, 120_000).is_empty());
+    }
+
+    #[test]
+    fn lrclib_picks_whole_lyrics_over_a_closer_hit_that_breaks_off() {
+        let hits: Vec<Value> = serde_json::from_value(serde_json::json!([
+            { "duration": 180.0, "syncedLyrics": "[00:10.00]one\n[01:00.00]two\n[01:05.00]" },
+            { "duration": 182.0, "syncedLyrics": "[00:10.00]one\n[01:00.00]two\n[02:30.00]three" },
+            { "duration": 181.0, "syncedLyrics": "[00:10.00]one\n[01:00.00]two\n[02:29.00]three, closer" },
+        ]))
+        .unwrap();
+        assert_eq!(from_lrclib(&hits, 180_000)[0].lines.iter().rfind(|l| !l.instrumental).unwrap().text, "three, closer");
     }
 
     #[test]

@@ -11,7 +11,8 @@ use serde::{Deserialize, Serialize};
 use crate::lyrics::LyricsSet;
 
 /// Bumped when what an entry holds changes, so old entries read as misses.
-const VERSION: u32 = 1;
+/// 2: LRCLib's lyrics may have been ones that break off.
+const VERSION: u32 = 2;
 /// Custom lyrics are the user's own data, not a disposable cache: they get their own
 /// version, so bumping the cache's never touches them.
 const CUSTOM_VERSION: u32 = 1;
