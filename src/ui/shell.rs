@@ -1706,7 +1706,7 @@ pub fn suggestions(app: &mut App, ctx: &egui::Context) {
                             }
                             if pick(&resp) {
                                 app.suggestions = Default::default();
-                                (app.search_focused, app.search_refocus) = (false, false);
+                                close_on_pick(app, ui.ctx());
                                 app.actions.push(Action::Go(Page::Search(term)));
                                 picked = true;
                                 break;
@@ -1776,7 +1776,7 @@ fn link_row(ui: &mut Ui, app: &mut App, link: Link) {
         }
     };
     if pick(&resp) {
-        (app.search_focused, app.search_refocus) = (false, false);
+        close_on_pick(app, ui.ctx());
         app.actions.push(Action::OpenLink(link, ui.input(|i| i.modifiers.shift)));
     }
 }
@@ -1787,6 +1787,13 @@ fn link_row(ui: &mut Ui, app: &mut App, link: Link) {
 /// holds on to the focus till it lifts.
 fn pick(resp: &egui::Response) -> bool {
     resp.clicked() || (!crate::phone::on() && resp.is_pointer_button_down_on() && resp.ctx.input(|i| i.pointer.primary_down()))
+}
+
+/// What's picked closes the dropdown, and a phone's keyboard with it: a finger that lifts has
+/// just given the box its focus back.
+fn close_on_pick(app: &mut App, ctx: &egui::Context) {
+    (app.search_focused, app.search_refocus) = (false, false);
+    ctx.memory_mut(|m| m.stop_text_input());
 }
 
 /// A row of the dropdown: a card's art and title, with `line` under it.
@@ -1830,7 +1837,7 @@ fn suggested_hits(ui: &mut Ui, app: &mut App, follow: Option<usize>) {
         }
         if pick(&resp) {
             app.suggestions = Default::default();
-            (app.search_focused, app.search_refocus) = (false, false);
+            close_on_pick(app, ui.ctx());
             app.actions.push(Action::Open(c.target));
             break;
         }
