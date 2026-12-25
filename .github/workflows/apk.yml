@@ -40,7 +40,7 @@ jobs:
         run: |
           if [ -n "$TAG" ] && [ -z "$SECRET" ]; then echo "::error::A release needs the KEYSTORE and KEYSTORE_PASSWORD secrets."; exit 1; fi
           if [ -n "$SECRET" ]; then export KEYSTORE="$RUNNER_TEMP/key.jks"; base64 -d <<< "$SECRET" > "$KEYSTORE"; fi
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;$NDK" > /dev/null
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;$NDK" > /dev/null
           sudo apt-get update -q && sudo apt-get install -yq libclang-dev > /dev/null
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK"
           android/native/build.sh aarch64

@@ -12,7 +12,7 @@
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:allowBackup="false" android:usesCleartextTraffic="false">
         <activity android:name=".AeriActivity" android:exported="true" android:launchMode="singleTask"
-            android:configChanges="orientation|screenSize|keyboard|keyboardHidden|screenLayout|smallestScreenSize|uiMode|density|locale|layoutDirection|fontScale|navigation|touchscreen|mcc|mnc|colorMode"
+            android:configChanges="orientation|screenSize|keyboard|keyboardHidden|screenLayout|smallestScreenSize|uiMode|density|locale|layoutDirection|fontScale|navigation|touchscreen|mcc|mnc|colorMode|fontWeightAdjustment|grammaticalGender|assetsPaths"
             android:windowSoftInputMode="adjustPan">
             <meta-data android:name="android.app.lib_name" android:value="aeri"/>
             <intent-filter>

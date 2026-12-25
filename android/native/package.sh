@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-BT=${BT:-$ANDROID_HOME/build-tools/35.0.0}
-PLATFORM=${PLATFORM:-$ANDROID_HOME/platforms/android-35/android.jar}
+BT=${BT:-$ANDROID_HOME/build-tools/36.0.0}
+PLATFORM=${PLATFORM:-$ANDROID_HOME/platforms/android-36/android.jar}
 NDK=${NDK:-$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64}
 out=$(pwd)/../build/native
 mkdir -p "$out"/{classes,gen}
