@@ -521,6 +521,23 @@ fn waits(b: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
         .pool_idle_timeout(Duration::from_secs(30))
         // A server that stops sending mid-response; streams have their own, tighter check.
         .read_timeout(Duration::from_secs(30))
+        .retry(again())
+}
+
+/// A request whose connection broke goes over another, if all it does is ask: a phone's network
+/// drops the ones kept for the next request without a word. One that timed out has had its time.
+fn again() -> reqwest::retry::Builder {
+    struct AnyHost;
+    impl PartialEq<&str> for AnyHost {
+        fn eq(&self, _: &&str) -> bool {
+            true
+        }
+    }
+    reqwest::retry::for_host(AnyHost).max_retries_per_request(3).classify_fn(|r| {
+        let asks = r.method() == "GET" || ["/player", "/next", "/browse", "/search"].iter().any(|e| r.uri().path().ends_with(e));
+        let broke = r.error().and_then(|e| e.downcast_ref::<reqwest::Error>()).is_some_and(|e| !e.is_timeout());
+        if asks && broke { r.retryable() } else { r.success() }
+    })
 }
 
 /// Google's "unusual traffic" check (`google.com/sorry/…`), where it sends an address it
@@ -1039,6 +1056,26 @@ mod tests {
         let e = http.get("http://music.youtube.test/").send().await.unwrap_err();
         let chain = format!("{:?}", anyhow::Error::new(e));
         assert!(chain.contains("looked up"), "{chain}");
+    }
+
+    #[tokio::test]
+    async fn a_broken_connection_is_replaced_for_a_question_only() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        // Its first connection breaks, and the second gives an answer.
+        let answered = |endpoint: &'static str| async move {
+            let server = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = format!("http://{}/youtubei/v1/{endpoint}", server.local_addr().unwrap());
+            tokio::spawn(async move {
+                for answer in ["", "HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"] {
+                    let (mut c, _) = server.accept().await.unwrap();
+                    let _ = c.read(&mut [0; 4096]).await;
+                    let _ = c.write_all(answer.as_bytes()).await;
+                }
+            });
+            waits(reqwest::Client::builder().no_proxy()).build().unwrap().post(url).body("{}").send().await.is_ok()
+        };
+        assert!(answered("next").await);
+        assert!(!answered("like/like").await);
     }
 
     #[test]
