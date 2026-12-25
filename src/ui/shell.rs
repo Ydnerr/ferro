@@ -3180,6 +3180,10 @@ fn phone_tabs(app: &mut App, ui: &mut Ui, r: Rect) {
         icon_at(ui, pos2(slot.center().x, slot.top() + 21.0), glyph, 20.0, color);
         let text = widgets::galley(ui, label, theme::semibold(11.0), color, w - 6.0);
         ui.painter().galley(pos2(slot.center().x - text.size().x / 2.0, slot.top() + 35.0), text, color);
+        // A newer version is out: Settings › About has it.
+        if key == "settings" && app.updater.as_ref().is_some_and(|u| matches!(u.state(), crate::update::State::Available { .. })) {
+            ui.painter().circle_filled(pos2(slot.center().x + 11.0, slot.top() + 12.0), 3.5, app.accent_color());
+        }
         if resp.clicked() {
             app.actions.push(Action::Go(to));
         }

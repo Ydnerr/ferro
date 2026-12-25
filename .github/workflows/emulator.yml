@@ -5,10 +5,12 @@ name: Emulator
 on:
   workflow_dispatch:
     inputs:
-      test: {type: choice, options: [all, suggestions, exports, starts, profile, themes], default: all}
+      test: {type: choice, options: [all, suggestions, exports, update, starts, profile, themes], default: all}
+      version: {type: string, default: "", description: "Build it as this version. `update` needs one older than the latest release."}
   workflow_call:
     inputs:
       test: {type: string, default: all}
+      version: {type: string, default: ""}
       repository: {type: string, default: ""}
       ref: {type: string, default: ""}
 
@@ -44,7 +46,7 @@ jobs:
       - run: echo "COMMIT=$(git log -1 --format=%h -- . ':!*.md' ':!android/*-tests' ':!.github' ':!docs')" >> "$GITHUB_ENV"
       - uses: actions/cache@v4
         id: apk
-        with: {path: apk, key: "emulator-${{ env.COMMIT }}"}
+        with: {path: apk, key: "emulator-${{ env.COMMIT }}${{ inputs.version }}"}
       - uses: actions/setup-java@v4
         if: steps.apk.outputs.cache-hit != 'true'
         with: {distribution: temurin, java-version: 17}
@@ -59,6 +61,7 @@ jobs:
         env:
           PROFILE: release
           DEBUG_APK: 1
+          YTM_VERSION: ${{ inputs.version }}
           # Sooner done than a release's, about as fast, and with the names that a profile shows.
           CARGO_PROFILE_RELEASE_LTO: "off"
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 16

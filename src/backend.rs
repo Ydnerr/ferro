@@ -6001,7 +6001,7 @@ fn reusable_until(expires: Option<u64>, now: u64) -> u64 {
     }
 }
 
-fn unix_now() -> u64 {
+pub(crate) fn unix_now() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs()
 }
 

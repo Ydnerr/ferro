@@ -387,30 +387,37 @@ impl App {
         log::info!("app icon: {id}");
     }
 
-    /// Automatic update checks: shortly after launch, then every six hours.
+    /// Automatic update checks: shortly after launch, then every six hours. Once a day on a
+    /// phone, where the app starts often.
     pub(super) fn tick_updates(&mut self, ctx: &egui::Context, now: f64) {
         use crate::update::{State, Updater};
         if self.updater.is_none() {
             let c = ctx.clone();
-            self.updater = Some(Updater::new(self.backend.data_dir(), self.update_nightly, move || c.request_repaint()));
+            let u = Updater::new(self.backend.data_dir(), self.update_nightly, move || c.request_repaint());
+            if let Some(v) = self.update_known.take() {
+                u.known(&v);
+            }
+            self.updater = Some(u);
         }
         let Some(u) = self.updater.clone() else { return };
         // After a check GitHub turned down for its rate limit (a manual one too), again when the limit ends.
         let next = match u.state() {
             State::RateLimited { until } => now + until.saturating_duration_since(std::time::Instant::now()).as_secs_f64(),
-            _ => self.update_checked.map_or(8.0, |t| t + 6.0 * 3600.0),
+            _ => self.update_checked.map_or(8.0, |t| t + if crate::phone::on() { 24.0 } else { 6.0 } * 3600.0),
         };
         let due = now >= next && !matches!(u.state(), State::Ready { .. });
         let enabled = self.auto_update && updatable() && dev_var("YTM_BACKGROUND").is_none_or(|_| dev_var("YTM_UPDATE_FORCE").is_some() || dev_var("YTM_UPDATE_FEED").is_some());
         if enabled && due {
             self.update_checked = Some(now);
+            self.update_asked = Some(crate::backend::unix_now());
             u.check();
         } else if enabled && !matches!(u.state(), State::Ready { .. }) {
             // An idle app doesn't repaint on its own: wake up when the next check is due.
             ctx.request_repaint_after(Duration::from_secs_f64((next - now).max(0.5) + 0.1));
         }
         let state = u.state();
-        if let Some(version) = to_announce(&state, self.update_announced, self.update_seen.as_deref(), self.dialog.is_some()) {
+        // A phone has a strip on Home for it (`notes::strip`).
+        if !crate::phone::on() && let Some(version) = to_announce(&state, self.update_announced, self.update_seen.as_deref(), self.dialog.is_some()) {
             self.update_announced = true;
             if matches!(state, State::Available { .. }) {
                 self.update_seen = Some(version.clone());

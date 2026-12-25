@@ -6,7 +6,7 @@ Always:
 
 - **YouTube Music and Google** (`music.youtube.com`, `youtube.com`, `youtubei.googleapis.com`, `googlevideo.com`, `googleusercontent.com`, `ytimg.com`, `ggpht.com`, `accounts.google.com`) for browsing, playback, pictures, likes, playlists, uploads and sign-in.
 - **Lyrics**: Unison (`unison.betterlyrics.org`) receives the YouTube ID, title, artist, album and length of the songs you play. LRCLIB (`lrclib.net`) receives their title and artist. Lyrics are then kept on your phone.
-- **GitHub** (`api.github.com`), once after each update of Ferro, for the notes on what changed.
+- **GitHub** (`github.com`), once a day at most, to see whether a newer version of Ferro is out, and `api.github.com` for the notes on what changed when they are shown. It gets your IP address and Ferro's name and version. Settings › About › Automatic updates turns the daily check off.
 
 Only when you turn it on, connect it or use it:
 

@@ -3100,9 +3100,7 @@ fn settings_tab(app: &mut App, ui: &mut Ui, tab: SettingsTab) {
             settings_section(ui, tr!("settings-network"), None, None, |ui| network(app, ui));
         }
         SettingsTab::About => {
-            if !cfg!(target_os = "android") {
-                settings_updates(app, ui);
-            }
+            settings_updates(app, ui);
             settings_about(app, ui);
             if !filtering() {
                 settings_sign_off(app, ui);
@@ -5215,8 +5213,8 @@ fn settings_updates(app: &mut App, ui: &mut Ui) {
             ui.add_enabled_ui(installed, |ui| toggle(ui, &mut app.auto_update, tr!("settings-automatic-updates")));
         });
         divider(ui);
-        // A Flatpak gets whichever version Flatpak gives it: there's no channel to pick.
-        if !crate::update::flatpak() {
+        // A Flatpak gets whichever version Flatpak gives it, and Ferro has no nightlies: there's no channel to pick.
+        if !crate::update::flatpak() && !crate::phone::on() {
             let desc = tr!("extra-channel-release-desc");
             setting_row(ui, tr!("settings-update-channel"), Some(desc), |ui| {
                 ui.add_enabled_ui(installed, |ui| {

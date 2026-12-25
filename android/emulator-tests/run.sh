@@ -105,10 +105,9 @@ suggestions() {
 exports() {
   copy=cache/0f8fad5b-d9cb-469f-a165-70867728950e
   a "echo other > '/sdcard/Download/Ferro settings.json'; run-as $P sh -c 'mkdir -p $copy; echo > $copy/song.flac'"
-  a am force-stop $P; open; sleep 12; bars; { echo "copies left: $(a "run-as $P ls cache" | grep -c 0f8fad5b)"; } | tee $OUT/exports.txt
-  # One of Home's, with a title of one line.
-  list=$(a "run-as $P cat files/home.json" | grep -aoE '"title":"[^"]{1,14}","subtitle":"[^"]*","thumbs":\[[^]]*\],"target":\{"Playlist":"[^"]+' | head -1 | grep -oE '[^"]+$')
-  at 200 28; a "input text 'https://music.youtube.com/playlist?list=$list'"; a input keyevent 66; sleep 8; shot playlist; tap 281 580; tap 190 486; tap 162 553; press OK; shot playlist-exported; tap 276 $((tab - 63)) 5; shot opened-folder; open; sleep 2
+  a am force-stop $P; a "run-as $P sh -c 'rm -f files/history*'"; open; sleep 12; bars; { echo "copies left: $(a "run-as $P ls cache" | grep -c 0f8fad5b)"; } | tee $OUT/exports.txt
+  # Home's first playlist, where Song mix would be without the line above.
+  at 100 288 8; shot playlist; tap 281 580; tap 190 486; tap 162 553; press OK; shot playlist-exported; tap 276 $((tab - 63)) 5; shot opened-folder; open; sleep 2
   tap 315 $tab; tap 150 110; a input text settings%sfile; sleep 2; back; tap 77 338; shot settings-export; press OK; shot settings-exported
   a "ls -l /sdcard/Download" | tee -a $OUT/exports.txt
 }
@@ -117,6 +116,15 @@ exports() {
 colours() {
   was=$(a pidof $P); a "settings put secure theme_customization_overlay_packages '{\"android.theme.customization.system_palette\":\"FF0000\",\"android.theme.customization.color_source\":\"preset\"}'"; sleep 8
   echo "the phone's colours changed: process $was, now $(a pidof $P)" | tee $OUT/colours.txt
+}
+
+# Built as an older version (the workflow's `version`): a strip on Home tells of the latest release until it's put away,
+# and Settings keeps a dot. It asks GitHub once a day.
+update() {
+  open; bars; sleep 12; shot update-out; tap 110 $((bottom - 96)) 4; shot update-notes; back; shot update-seen; log | grep "update" > $OUT/update.txt
+  a input keyevent 3; sleep 3; a am force-stop $P; a "run-as $P cat files/app.ron" | sed -E 's/"update_seen": *"[^"]*",?//' > seen.ron; put seen.ron app.ron
+  open; sleep 12; shot update-again; tap 256 $((bottom - 96)) 8; shot update-download; a dumpsys window | grep mCurrentFocus >> $OUT/update.txt; back; open; sleep 2
+  tap 315 $tab; a input swipe 540 1900 540 500 250; sleep 3; tap 150 $((bottom - 90)) 4; shot update-about; { echo "opened again:"; log | grep "update"; } >> $OUT/update.txt; cat $OUT/update.txt
 }
 
 start

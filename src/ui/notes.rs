@@ -362,6 +362,50 @@ pub fn dialog(app: &mut App, ctx: &egui::Context) {
     }
 }
 
+/// That a newer version is out: over the player on a phone's Home, until it's put away. Its text
+/// opens the notes.
+pub fn strip(app: &mut App, ctx: &egui::Context) {
+    let Some(crate::update::State::Available { version, url }) = app.updater.as_ref().map(|u| u.state()) else { return };
+    let home = app.page == super::Page::Home && !app.settings_open && !app.np_open && app.whats_new.is_none();
+    if !crate::phone::narrow() || !home || app.update_seen.as_ref() == Some(&version) {
+        return;
+    }
+    let (screen, id, accent) = (ctx.content_rect(), egui::Id::unique("update-strip"), app.accent_color());
+    let t = theme::anim_bool(ctx, "update-strip-in", true, 0.35);
+    widgets::modal_extras(ctx, id);
+    let (mut notes, mut download, mut close) = (false, false, false);
+    let at = egui::pos2(screen.center().x, screen.bottom() - app.bar_height() - 12.0 + 16.0 * (1.0 - t));
+    egui::Area::new(id).order(egui::Order::Foreground).pivot(egui::Align2::CENTER_BOTTOM).fixed_pos(at).show(ctx, |ui| {
+        ui.multiply_opacity(t);
+        surface().show(ui, |ui| {
+            let (r, _) = ui.allocate_exact_size(vec2(screen.width() - 24.0, 56.0), egui::Sense::hover());
+            let (ui, mid) = (&*ui, r.center().y);
+            let tap = |r: egui::Rect, name: &str| widgets::named(ui.interact(r, id.with(name), egui::Sense::click()), name).clicked();
+            let x = r.with_min_x(r.right() - 44.0);
+            close = tap(x, crate::tr!("window-dismiss"));
+            widgets::icon_at(ui, x.center(), icon::X, 16.0, theme::text_dim());
+            let label = widgets::galley(ui, crate::tr!("settings-download"), theme::semibold(13.5), theme::on_fill(accent), f32::INFINITY);
+            let pill = egui::Rect::from_center_size(egui::pos2(x.left() - label.size().x / 2.0 - 15.0, mid), vec2(label.size().x + 30.0, 32.0));
+            download = tap(pill.expand2(vec2(0.0, 12.0)), crate::tr!("settings-download"));
+            ui.painter().rect_filled(pill, 16.0, accent);
+            ui.painter().galley(pill.center() - label.size() / 2.0, label, theme::on_fill(accent));
+            notes = tap(r.with_max_x(pill.left() - 4.0), crate::tr!("window-update-notes"));
+            widgets::icon_at(ui, egui::pos2(r.left() + 24.0, mid), icon::SPARKLES, 18.0, theme::text_dim());
+            let (left, w) = (r.left() + 46.0, pill.left() - r.left() - 56.0);
+            widgets::text_at(ui, egui::pos2(left, mid - 19.0), &crate::tr!("window-update-out", version = version.as_str()), theme::semibold(14.0), theme::text(), w);
+            widgets::text_at(ui, egui::pos2(left, mid + 2.0), crate::tr!("window-update-notes"), theme::regular(12.0), theme::text_dim(), w);
+        });
+    });
+    if download {
+        ctx.open_url(egui::OpenUrl::new_tab(&url));
+    } else if notes {
+        app.notes_dialog = Some(NotesDialog { version: version.clone(), ready: true });
+    }
+    if download || notes || close {
+        app.update_seen = Some(version);
+    }
+}
+
 /// "Updated to X" in the corner on the first launch of a new version.
 pub fn card(app: &mut App, ctx: &egui::Context) {
     if app.move_downloads.pending() {

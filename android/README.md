@@ -62,6 +62,7 @@ kept for a week. Its tests are in `android/emulator-tests/`:
 | `all` | every screen, songs with the screen off and in doze, headset buttons, a phone call, Back, turning it, what a frame costs, light mode, What's new, and the unit tests |
 | `suggestions` | the search suggestions, and what the keyboard does as they're scrolled |
 | `exports` | where exported files go, and that copies of picked ones are cleared |
+| `update` | the notice of a newer release: set `version` to an older one, such as 0.5.0 |
 | `starts` | 30 starts, some as the screen changes size, and the phone's colours changing |
 | `profile` | where the processor's time goes as a page is swiped |
 | `themes` | each theme's picture for Settings › Themes |

@@ -32,7 +32,7 @@ You need a 64-bit ARM phone with Android 8 or newer.
 2. Open it. The first time, Android asks you to allow installs from your browser or file manager.
 3. If Play Protect offers to scan it, let it. Ferro isn't on the Play Store, so Google may not know it yet.
 
-Ferro doesn't update itself. Install a newer APK over the old one, and your sign-in and settings stay. [Obtainium](https://github.com/ImranR98/Obtainium) can tell you when there is one: add `https://github.com/Ydnerr/ferro` to it.
+Once a day, Ferro looks for a newer release and tells you when there is one. Its Download button gets the APK in your browser: open it over the Ferro you have, and your sign-in and settings stay. Settings › About turns the check off. [Obtainium](https://github.com/ImranR98/Obtainium) works too: add `https://github.com/Ydnerr/ferro` to it.
 
 <details>
 <summary>Check that an APK is really Ferro's</summary>
@@ -56,7 +56,7 @@ Ferro doesn't update itself. Install a newer APK over the old one, and your sign
 - 23 languages.
 - On its side, the phone gets the desktop layout.
 
-Android has nothing for these, so they are not in it: recognizing what plays, removing vocals (Sing), the mini player, Discord, keyboard shortcuts, and updates from inside the app.
+Android has nothing for these, so they are not in it: recognizing what plays, removing vocals (Sing), the mini player, Discord, and keyboard shortcuts. Music videos are left out on purpose: Ferro plays only their sound.
 
 ## Good to know
 

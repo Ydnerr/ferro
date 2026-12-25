@@ -32,7 +32,7 @@ Butuh HP ARM 64-bit dengan Android 8 ke atas.
 2. Buka filenya. Pertama kali, Android minta izin pasang aplikasi dari browser atau file manager. Izinkan.
 3. Kalau Play Protect nawarin scan, biarkan dia scan. Ferro nggak ada di Play Store, jadi Google mungkin belum kenal.
 
-Ferro nggak update sendiri. Pasang APK yang lebih baru di atas yang lama, login dan setelannya tetap ada. Biar dikabari kalau ada versi baru, pakai [Obtainium](https://github.com/ImranR98/Obtainium) dan tambahkan `https://github.com/Ydnerr/ferro`.
+Sehari sekali Ferro nyari versi baru dan ngabarin kalau ada. Tombol Unduh ngambil APK-nya lewat browser, tinggal dibuka di atas Ferro yang lama. Login dan setelannya tetap ada. Pengecekan ini bisa dimatikan di Pengaturan › Tentang. [Obtainium](https://github.com/ImranR98/Obtainium) juga bisa: tambahkan `https://github.com/Ydnerr/ferro`.
 
 ## Bisa apa aja
 
@@ -47,6 +47,7 @@ Ferro nggak update sendiri. Pasang APK yang lebih baru di atas yang lama, login 
 ## Perlu tahu
 
 - Kalau YouTube mengubah sesuatu, sebagian Ferro bisa berhenti jalan sampai ada versi baru.
+- Video musik sengaja nggak ada. Ferro cuma mutar suaranya.
 - Lagu yang disimpan offline ada di folder aplikasinya. Kalau Ferro dihapus, lagunya ikut hilang.
 - Login berarti pakai akun Google di aplikasi nggak resmi. Kalau ragu, pakai aja tanpa akun.
 - Ferro nggak punya analitik atau server sendiri. Semua layanan yang dihubungi ditulis di [PRIVACY.md](PRIVACY.md) (bahasa Inggris).

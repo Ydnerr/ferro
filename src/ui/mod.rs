@@ -1177,11 +1177,15 @@ pub struct App {
     auto_update: bool,
     /// Updates from the nightly channel rather than stable.
     update_nightly: bool,
-    /// When the last automatic update check ran (app time, s).
+    /// When the last automatic update check ran (app time, s; an earlier run's is before 0).
     update_checked: Option<f64>,
+    /// The same, in Unix time, for the next run.
+    update_asked: Option<u64>,
     update_announced: bool,
     /// The last version a packaged copy said was out, so it says so once per version.
     update_seen: Option<String>,
+    /// The newer version that an earlier run found, until this one's updater has it (a phone).
+    update_known: Option<String>,
     /// Release notes dialog (update ready, or "See all notes").
     notes_dialog: Option<notes::NotesDialog>,
     /// Version whose "Updated to" card is showing, on the first launch after an update.
@@ -1704,9 +1708,15 @@ impl App {
             #[cfg(target_os = "android")]
             touch: Default::default(),
             sidebar_collapsed: get("sidebar_collapsed").is_some_and(|v| v == "1"),
-            update_checked: None,
+            update_checked: get("update_checked")
+                .filter(|_| crate::phone::on())
+                .and_then(|v| v.parse::<f64>().ok())
+                .map(|at| at - crate::backend::unix_now() as f64)
+                .filter(|t| *t < 0.0),
+            update_asked: None,
             update_announced: false,
             update_seen: get("update_seen"),
+            update_known: get("update_known").filter(|_| crate::phone::on()),
             notes_dialog: None,
             // First launch of a newer version than last time: show what changed.
             // YTM_WHATS_NEW=1 shows the card for this version regardless.
@@ -3400,6 +3410,7 @@ impl eframe::App for App {
         palette::show(self, &ctx);
         hotkeys::capture_dialog(self, &ctx);
         notes::card(self, &ctx);
+        notes::strip(self, &ctx);
         notes::dialog(self, &ctx);
         shell::suggestions(self, &ctx);
         recognize::inline(self, &ctx);
@@ -3693,6 +3704,14 @@ impl App {
         }
         if let Some(v) = &self.update_seen {
             storage.set_string("update_seen", v.clone());
+        }
+        let found = self.updater.as_ref().map(|u| u.state());
+        if let Some(crate::update::State::Available { version, .. }) = &found {
+            storage.set_string("update_known", version.clone());
+        }
+        // A check without an answer doesn't count: the next run asks.
+        if let Some(at) = self.update_asked && matches!(found, Some(crate::update::State::UpToDate | crate::update::State::Available { .. })) {
+            storage.set_string("update_checked", at.to_string());
         }
         storage.set_string("theme_updates_seen", self.themes.updates.seen_text());
         storage.set_string("discord_enabled", b(self.discord_enabled));

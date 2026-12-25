@@ -241,15 +241,18 @@ fn in_flatpak(info: &Path, pretend: bool) -> bool {
 }
 
 /// Whether a package manager owns this copy (the .deb, the Arch package, the .rpm or a
-/// Flatpak), or it's an AppImage with no file to replace: it only says a new version is out.
+/// Flatpak), Android does, or it's an AppImage with no file to replace: it only says a new
+/// version is out.
 pub fn packaged() -> bool {
-    flatpak() || deb() || pacman() || rpm() || (appimage() && appimage_file().is_none())
+    cfg!(target_os = "android") || flatpak() || deb() || pacman() || rpm() || (appimage() && appimage_file().is_none())
 }
 
 /// What to do with the new version, for a copy a package manager owns. A Flatpak
 /// comes first: one made from the .deb or the Arch package keeps its marker.
 pub fn package_step() -> &'static str {
-    if flatpak() {
+    if cfg!(target_os = "android") {
+        crate::tr!("window-package-apk")
+    } else if flatpak() {
         crate::tr!("window-package-flatpak")
     } else if pacman() {
         crate::tr!("window-package-instructions")
@@ -304,6 +307,23 @@ fn pacman_package(app: &str, version: &str, arch: &str) -> String {
 /// `0.4.1~nightly.20261126`, which rpm puts before 0.4.1.
 fn rpm_package(app: &str, version: &str, arch: &str) -> String {
     format!("{app}-{}-1.{arch}.rpm", version.replace('-', "."))
+}
+
+/// Ferro's APK, as .github/workflows/apk.yml names it.
+fn apk(version: &str) -> String {
+    format!("{RELEASES}/download/v{version}/ferro-android-arm64-v{version}.apk")
+}
+
+/// Ferro's latest release, by where github.com sends its page: the API counts all the phones
+/// behind a carrier's address as one.
+async fn latest(http: &reqwest::Client) -> anyhow::Result<State> {
+    let page = http.head(format!("{RELEASES}/latest")).send().await?.error_for_status()?;
+    let Some((_, version)) = page.url().path().rsplit_once("/v") else { anyhow::bail!("no release at {}", page.url()) };
+    let (current, url) = (current_version(), apk(version));
+    // The APK comes some ten minutes later: until then its address leads nowhere.
+    let out = newer(version, &current) && http.head(&url).send().await?.url().as_str() != url;
+    log::info!("update: this is {current}, the latest {version}");
+    Ok(if out { State::Available { version: version.to_owned(), url } } else { State::UpToDate })
 }
 
 /// The `.app` bundle a binary is in (`X.app/Contents/MacOS/ytm-rs`).
@@ -621,6 +641,13 @@ impl Updater {
         (self.wake)();
     }
 
+    /// A newer version that an earlier run found, without asking for it again (Android).
+    pub fn known(&self, version: &str) {
+        if newer(version, &current_version()) {
+            self.set(State::Available { version: version.to_owned(), url: apk(version) });
+        }
+    }
+
     pub fn state(&self) -> State {
         self.state.lock().unwrap().clone()
     }
@@ -740,6 +767,9 @@ impl Updater {
 
     async fn run(&self, nightly: bool) -> anyhow::Result<State> {
         let http = client()?;
+        if cfg!(target_os = "android") {
+            return latest(&http).await;
+        }
         // The list, on stable too: GitHub's latest release is the one copies before 2.0.3
         // read, so it can stay the 2.0.3 that brings 2.0.2 back to 0.x while 0.x goes on.
         let feed = std::env::var("YTM_UPDATE_FEED").unwrap_or_else(|_| format!("{ALL_RELEASES}?per_page=30"));
