@@ -10,6 +10,7 @@ backend, themes and translations. `src/phone.rs` has what a phone changes, and
 | `android/native/PlayerService.java` | the notification, the lock screen, audio focus, headset buttons |
 | `src/android/` | calls to and from Java, a tap or a scroll, the space between the phone's bars |
 | `android/ferro.svg` | the logo. The launcher, the status bar and the app itself have copies of it (`res/drawable/`, `ferro.ico`) |
+| `android/themes/` | themes Aeri now leaves to its theme site, which Ferro doesn't use |
 | `vendor/winit` (`ytm-rs:` notes) | an app without a window goes on, so the next song plays |
 
 Where the text says Aeri it says Ferro here: `NAME` in `src/main.rs`.
@@ -38,7 +39,8 @@ names a key of your own and `KEYSTORE_PASSWORD` holds its password. An update ha
 with the same key, or Android wants the old app removed first, with its data. Keep it private.
 
 `android/native/Cargo.toml` is a manifest of its own. After taking a newer Aeri, bring its
-dependencies and version in line with the one at the root.
+dependencies and version in line with the one at the root, and run `cargo metadata` in
+`android/native` for its `Cargo.lock`.
 
 The workflow [apk.yml](../.github/workflows/apk.yml) builds it on every push. It signs with the
 repository's secrets `KEYSTORE` (the file in base64) and `KEYSTORE_PASSWORD`, or else with a
