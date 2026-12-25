@@ -2654,8 +2654,14 @@ impl eframe::App for App {
             if ctx.input(|i| i.pointer.any_released()) {
                 crate::android::fling(ctx);
             }
+            let finger = self.touch.touched();
             if ctx.current_pass_index() == 0 {
-                crate::android::note_frame(self.touch.touched(), frame.info().cpu_usage.unwrap_or(0.0));
+                // What's timed has its own pace: only what goes as fast as it can is counted.
+                crate::android::note_frame((finger || ctx.requested_repaint_last_pass()).then_some(finger), frame.info().cpu_usage.unwrap_or(0.0));
+            }
+            // Under a finger that drags, the next frame starts right away, not at its next move.
+            if finger && ctx.input(|i| i.pointer.is_decidedly_dragging()) {
+                ctx.request_repaint();
             }
             let quality = self.audio_quality[usize::from(crate::android::on_mobile_data())];
             self.backend.set_quality(quality == 2, quality == 0);
@@ -2987,10 +2993,11 @@ impl eframe::App for App {
         let look = self.look();
         // A spring's overshoot isn't for this: it would say "covered" before it is.
         let np = theme::anim_bool_timed(&ctx, "np-open", self.np_open && self.current().is_some(), look.app.np_open_secs).min(1.0);
-        // Most of what a phone is taller than 640 points goes to the controls under just the
-        // cover: all of it around the cover left a hole between the two.
+        // Now playing's controls sit a little over the phone's navigation bar. Under just the
+        // cover they also get half of what the phone is taller than 640 points: all of it
+        // around the cover left a hole between the two.
         let just_cover = self.np_open && (self.np_tab == NpTab::Art || self.np_tab == NpTab::Lyrics && self.no_lyrics());
-        let room = ((ctx.viewport_rect().height() - 640.0) * 0.58).clamp(0.0, 100.0) * theme::anim_bool(&ctx, "phone-controls", just_cover, 0.25);
+        let room = 10.0 * theme::anim_bool(&ctx, "phone-controls", self.np_open, 0.25) + ((ctx.viewport_rect().height() - 640.0) / 2.0).clamp(0.0, 90.0) * theme::anim_bool(&ctx, "phone-just-cover", just_cover, 0.25);
         crate::phone::ROOM.store(room.to_bits(), std::sync::atomic::Ordering::Relaxed);
         // The pages keep their mode while now playing slides over them. Now playing is dark;
         // once it's most of the way up, so are the player bar and what opens over it.

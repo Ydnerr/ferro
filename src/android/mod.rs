@@ -68,8 +68,9 @@ pub fn bars(ctx: &egui::Context, light: bool) {
 /// itself, the frames a second, where their time went, and how many took one, two or more
 /// refreshes of the screen. Then what the screen's rate came to when counted, and how busy the
 /// graphics chip is and at what speed, where a phone tells (Qualcomm's).
-/// `drew`: the last frame's time without the wait for the screen.
-pub fn note_frame(finger: bool, drew: f32) {
+/// `moves`: whether something does, and a finger moves it. `drew`: the last frame's time
+/// without the wait for the screen.
+pub fn note_frame(moves: Option<bool>, drew: f32) {
     #[derive(Clone, Copy)]
     struct Seen { frames: f64, ms: f64, cpu: f64, drew: f64, most: f64, took: [u32; 3] }
     const NONE: Seen = Seen { frames: 0.0, ms: 0.0, cpu: 0.0, drew: 0.0, most: 0.0, took: [0; 3] };
@@ -93,9 +94,7 @@ pub fn note_frame(finger: bool, drew: f32) {
     let (gap, worked, hz) = (now - state.0, cpu - state.1, state.2);
     (state.0, state.1) = (now, cpu);
     // Further apart, nothing moved.
-    if gap > 90.0 {
-        return;
-    }
+    let Some(finger) = moves.filter(|_| gap <= 90.0) else { return };
     let s = &mut state.3[usize::from(finger)];
     (s.frames, s.ms, s.cpu, s.drew, s.most) = (s.frames + 1.0, s.ms + gap, s.cpu + worked, s.drew + f64::from(drew) * 1e3, s.most.max(worked));
     s.took[((gap * hz / 1e3).round() as usize).clamp(1, 3) - 1] += 1;

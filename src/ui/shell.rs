@@ -3175,8 +3175,12 @@ fn phone_controls(app: &mut App, ui: &mut Ui, full: Rect, t: &crate::model::Trac
     // They're right on now playing's background, darker towards the bottom to read them by.
     vgradient(ui.painter(), ui.max_rect(), Color32::TRANSPARENT, theme::shade(0.45));
     let (pos, total) = phone_position(app, t);
-    // The buttons grow with the room there is.
-    let k = (full.height() / (PHONE_TABS_H + PHONE_SONG_H)).sqrt();
+    // What there's more than the bar's height: first under it all, then the buttons grow
+    // with it, as far from the views under them as from the times over them.
+    let more = full.height() - PHONE_TABS_H - PHONE_SONG_H;
+    let views_bottom = full.bottom() - more.clamp(0.0, 10.0);
+    let more = (more - 10.0).max(0.0);
+    let k = (1.0 + more / 130.0).sqrt();
     // The seek line, as wide as the cover, a thumb's height to aim at, and the times under it.
     let y = full.top() + 14.0;
     let line = Rect::from_x_y_ranges(full.left() + 24.0..=full.right() - 24.0, y - 2.0..=y + 2.0);
@@ -3202,7 +3206,7 @@ fn phone_controls(app: &mut App, ui: &mut Ui, full: Rect, t: &crate::model::Trac
         }
     }
     // Shuffle, previous, play, next, repeat.
-    let cy = full.center().y - 2.0;
+    let cy = views_bottom - 38.0 - more * 0.35 - 24.0 * k;
     let x = |i: f32| full.left() + full.width() * (i + 0.5) / 5.0;
     let lit = |on: bool| if on { accent } else { theme::text_dim() };
     // A dot beside the ones that are on, towards the middle: the accent alone can look much
@@ -3239,7 +3243,7 @@ fn phone_controls(app: &mut App, ui: &mut Ui, full: Rect, t: &crate::model::Trac
     ];
     let w = full.width() / views.len() as f32;
     for (i, (label, view, off)) in views.into_iter().enumerate() {
-        let slot = Rect::from_min_size(pos2(full.left() + w * i as f32, full.bottom() - 34.0), vec2(w, 34.0));
+        let slot = Rect::from_min_size(pos2(full.left() + w * i as f32, views_bottom - 34.0), vec2(w, 34.0));
         let sense = if off { Sense::hover() } else { Sense::click() };
         let resp = named(ui.interact(slot, ui.scope_id().with(("phone-view", i)), sense), label);
         let on = app.np_tab == view && !off;
