@@ -20,6 +20,10 @@ static IS_NARROW: AtomicBool = AtomicBool::new(false);
 /// the bottom, in points (`f32::to_bits`).
 pub static BARS: [AtomicU32; 2] = [AtomicU32::new(0), AtomicU32::new(0)];
 
+/// How much taller now playing's controls are under just the cover than the bar they take the
+/// place of, in points (`f32::to_bits`).
+pub static ROOM: AtomicU32 = AtomicU32::new(0);
+
 /// How far down the window's top is the status bar's: only what's behind the app is drawn there.
 pub fn top() -> f32 {
     f32::from_bits(BARS[0].load(Ordering::Relaxed))

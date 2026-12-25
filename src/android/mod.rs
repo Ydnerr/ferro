@@ -66,7 +66,9 @@ pub fn bars(ctx: &egui::Context, light: bool) {
 
 /// How it runs here, for the log: after every 3 seconds of dragging, and of what moves by
 /// itself, the frames a second, where their time went, and how many took one, two or more
-/// refreshes of the screen. `drew`: the last frame's time without the wait for the screen.
+/// refreshes of the screen. Then what the screen's rate came to when counted, and how busy the
+/// graphics chip is and at what speed, where a phone tells (Qualcomm's).
+/// `drew`: the last frame's time without the wait for the screen.
 pub fn note_frame(finger: bool, drew: f32) {
     #[derive(Clone, Copy)]
     struct Seen { frames: f64, ms: f64, cpu: f64, drew: f64, most: f64, took: [u32; 3] }
@@ -84,8 +86,9 @@ pub fn note_frame(finger: bool, drew: f32) {
         // SAFETY: only this thread, the one that draws: ahead of downloads and decoding.
         unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, -8) };
     }
+    let ask = || request("hz", "").ok().and_then(|a| a.split_once(' ').map(|(hz, counted)| (hz.parse().unwrap_or(60.0), counted.to_owned()))).unwrap_or((60.0, String::new()));
     if state.2 == 0.0 {
-        state.2 = request("hz", "").ok().and_then(|hz| hz.parse().ok()).unwrap_or(60.0);
+        state.2 = ask().0;
     }
     let (gap, worked, hz) = (now - state.0, cpu - state.1, state.2);
     (state.0, state.1) = (now, cpu);
@@ -98,9 +101,11 @@ pub fn note_frame(finger: bool, drew: f32) {
     s.took[((gap * hz / 1e3).round() as usize).clamp(1, 3) - 1] += 1;
     if s.ms > 3000.0 {
         let Seen { frames: n, ms, cpu, drew, most, took } = std::mem::replace(s, NONE);
-        log::info!("{}: {:.0} frames a second of {hz:.0}, {:.1} ms of processor ({most:.0} at most), {:.1} drawing, {:.1} waiting; refreshes {took:?}", if finger { "finger" } else { "by itself" }, n * 1e3 / ms, cpu / n, drew / n, (ms - drew) / n);
         // Asked again: the phone changes it.
-        state.2 = 0.0;
+        let (next, counted) = ask();
+        let gpu = ["gpu_busy_percentage", "gpuclk"].map(|f| std::fs::read_to_string(format!("/sys/class/kgsl/kgsl-3d0/{f}")).unwrap_or_default().trim().to_owned());
+        log::info!("{}: {:.0} frames a second of {hz:.0} (counted {counted}), {:.1} ms of processor ({most:.0} at most), {:.1} drawing, {:.1} waiting; refreshes {took:?}; graphics {gpu:?}", if finger { "finger" } else { "by itself" }, n * 1e3 / ms, cpu / n, drew / n, (ms - drew) / n);
+        state.2 = next;
     }
 }
 

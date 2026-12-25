@@ -1124,6 +1124,8 @@ fn art_side(cs: &crate::preset::CoverStyle, col: Rect, fullscreen: bool, window_
         // As much of the window's height as the theme asks: it may run past the column's
         // top and bottom, but not its sides, or a tall window puts it under the lyrics.
         Some(vh) => ((col.height() + 76.0) * vh).min(col.width()),
+        // A phone's goes nearly from side to side.
+        None if crate::phone::narrow() => (col.width() * (0.94 * cs.size).clamp(0.5, 1.0)).min(col.height() - 110.0).max(160.0),
         None => (col.width() * 0.82 * cs.size.clamp(0.5, 1.35)).min(col.height() - 110.0).max(160.0),
     };
     let side = match width_frac {
@@ -1420,6 +1422,12 @@ fn cover_column(app: &mut App, ui: &mut Ui, col: Rect, track: &crate::model::Tra
     let np = &look.now_playing;
     let side = stacked.map_or_else(|| art_side(cs, col, app.fullscreen, ui.ctx().content_rect().width()), |(s, _)| s);
     let free = 1.0 - stacked.map_or(0.0, |(_, g)| g);
+    let [title_px, artist_px] = np.fullscreen_text_px.filter(|_| app.fullscreen).unwrap_or([np.title_px, np.artist_px]);
+    let title_card = np.fullscreen_title_card.filter(|_| app.fullscreen).or(np.title_card);
+    // On a phone the title is right over the controls. What's left is half over the cover,
+    // half between the two.
+    let text_h = title_px * 1.4 + artist_px * 1.3 + title_card.map_or(0.0, |_| 24.0);
+    let spare = crate::phone::narrow().then(|| (col.height() - side - text_h).max(0.0) / 2.0);
     // Opening now playing, the cover grows into place.
     let opened = if cs.open_scale < 1.0 || cs.open_slide != 0.0 || cs.open_fade { theme::anim_bool_timed(ui.ctx(), "np-cover-open", app.np_open, cs.open_secs) } else { 1.0 };
     let mut opening = if cs.open_scale < 1.0 { egui::lerp(cs.open_scale..=1.0, opened) } else { 1.0 };
@@ -1445,7 +1453,7 @@ fn cover_column(app: &mut App, ui: &mut Ui, col: Rect, track: &crate::model::Tra
     let window_h = ui.ctx().content_rect().height();
     let [pad_x, pad_y] = fs.padding.unwrap_or(cs.padding);
     let shift = (vec2(cs.offset_vh[0], cs.offset_vh[1]) * window_h + vec2(pad_x, pad_y)) * free;
-    let center_y = col.top() + side / 2.0 + (col.height() - side - 110.0).max(0.0) * 0.35 * free;
+    let center_y = col.top() + side / 2.0 + spare.unwrap_or((col.height() - side - 110.0).max(0.0) * 0.35 * free);
     let art = Rect::from_center_size(pos2(col.center().x, center_y), Vec2::splat(side)).translate(shift);
     let art = Rect::from_center_size(art.center(), art.size() * opening).translate(vec2(cs.open_slide * side * (1.0 - opened), settling * window_h));
     if cs.open_fade {
@@ -1605,12 +1613,10 @@ fn cover_column(app: &mut App, ui: &mut Ui, col: Rect, track: &crate::model::Tra
             }
         }
     }
-    let [title_px, artist_px] = np.fullscreen_text_px.filter(|_| app.fullscreen).unwrap_or([np.title_px, np.artist_px]);
-    let title_card = np.fullscreen_title_card.filter(|_| app.fullscreen).or(np.title_card);
     let pad = title_card.map_or(0.0, |c| c.pad);
     let w = side.min(col.width()).min(np.title_max_px.unwrap_or(f32::INFINITY)) - pad * 2.0;
     let joined = title_card.is_some_and(|c| c.attached);
-    let title_y = art.bottom().min(col.bottom() - title_px - artist_px - 24.0) + if joined { pad.max(12.0) } else { 22.0 };
+    let title_y = art.bottom().min(col.bottom() - title_px - artist_px - 24.0) + if joined { pad.max(12.0) } else { spare.unwrap_or(22.0) };
     let line = track.artist_line();
     // With the theme's card (`np_content` puts it in the corner), no title here.
     if !np.shows_info_card(app.fullscreen) && np.shows_title(app.fullscreen) {
@@ -1680,7 +1686,7 @@ fn cover_column(app: &mut App, ui: &mut Ui, col: Rect, track: &crate::model::Tra
         let a = if nl.stays { 1.0 } else { (1.0 - ((now - since - 3.0) / theme::secs(1.0)) as f32).clamp(0.0, 1.0) };
         if a > 0.0 {
             let c = theme::with_alpha(theme::text_dim(), a * 0.8);
-            let y = title_y + title_px * 1.4 + artist_px * 1.6;
+            let y = if spare.is_some() { title_y - 24.0 - if nl.icon { nl.rem * 28.0 } else { 0.0 } } else { title_y + title_px * 1.4 + artist_px * 1.6 };
             let message = if np.no_lyrics_text.is_empty() { crate::tr!("player-no-lyrics") } else { &np.no_lyrics_text };
             let y = if nl.icon {
                 widgets::icon_at(ui, pos2(art.center().x, y + nl.rem * 14.0), icon::MUSIC, nl.rem * 24.0, c);

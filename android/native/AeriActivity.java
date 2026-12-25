@@ -45,6 +45,25 @@ public final class AeriActivity extends NativeActivity {
         });
     }
 
+    // Asked of its surface as well: a phone that only goes by that slows down between touches.
+    @Override public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
+        if (Build.VERSION.SDK_INT >= 30) holder.getSurface().setFrameRate(getWindow().getAttributes().preferredRefreshRate, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
+        super.surfaceChanged(holder, format, width, height);
+    }
+
+    // The screen's rate as counted over 24 refreshes: what it says it has can be another.
+    private volatile float counted;
+    private void count() {
+        Choreographer.getInstance().postFrameCallback(new Choreographer.FrameCallback() {
+            long first; int seen;
+            @Override public void doFrame(long at) {
+                if (seen++ == 0) first = at;
+                if (seen <= 24) Choreographer.getInstance().postFrameCallback(this);
+                else counted = 24e9f / (at - first);
+            }
+        });
+    }
+
     // Only the app's native threads call this. Blocking operations are dispatched
     // by Aeri on worker threads and the Android main looper stays responsive.
     public String aeriRequest(String op, String value) {
@@ -85,7 +104,8 @@ public final class AeriActivity extends NativeActivity {
                 runOnUiThread(() -> share(value));
                 return "";
             case "hz":
-                return String.valueOf(getWindowManager().getDefaultDisplay().getRefreshRate());
+                runOnUiThread(this::count);
+                return getWindowManager().getDefaultDisplay().getRefreshRate() + " " + Math.round(counted);
             case "media":
                 runOnUiThread(() -> PlayerService.update(this, value));
                 return "";

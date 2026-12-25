@@ -3064,7 +3064,8 @@ const PHONE_TABS_H: f32 = 56.0;
 
 /// How tall the bottom of a phone's window is: the tabs, under the song if there is one.
 pub(super) fn phone_bar_height(app: &App) -> f32 {
-    PHONE_TABS_H + if app.current().is_some() { PHONE_SONG_H } else { 0.0 } + crate::phone::bottom()
+    let room = f32::from_bits(crate::phone::ROOM.load(std::sync::atomic::Ordering::Relaxed));
+    PHONE_TABS_H + if app.current().is_some() { PHONE_SONG_H + room } else { 0.0 } + crate::phone::bottom()
 }
 
 /// A button for a thumb around `center`. `key` keeps its id while its name changes.
@@ -3132,7 +3133,7 @@ fn phone_position(app: &App, t: &crate::model::Track) -> (f32, f32) {
 /// Play or pause, `r` its glyph's half height.
 fn phone_play(app: &mut App, ui: &mut Ui, center: Pos2, r: f32, color: Color32) {
     let playing = app.playing();
-    let hit = Rect::from_center_size(center, vec2(54.0, 50.0));
+    let hit = Rect::from_center_size(center, vec2(54.0, 50.0).max(Vec2::splat(r * 4.4)));
     let name = if playing { crate::tr!("ui-pause") } else { crate::tr!("ui-play") };
     let resp = named(ui.interact(hit, ui.scope_id().with("phone-play"), Sense::click()), name);
     widgets::play_pause_glyph(ui, center, r, color, playing);
@@ -3174,12 +3175,14 @@ fn phone_controls(app: &mut App, ui: &mut Ui, full: Rect, t: &crate::model::Trac
     // They're right on now playing's background, darker towards the bottom to read them by.
     vgradient(ui.painter(), ui.max_rect(), Color32::TRANSPARENT, theme::shade(0.45));
     let (pos, total) = phone_position(app, t);
-    // The seek line between the times, a thumb's height to aim at.
-    let y = full.top() + 16.0;
-    let font = theme::regular(12.0);
-    ui.painter().text(pos2(full.left() + 14.0, y), Align2::LEFT_CENTER, fmt_time(pos as u32), font.clone(), theme::text_dim());
-    ui.painter().text(pos2(full.right() - 14.0, y), Align2::RIGHT_CENTER, fmt_time(total as u32), font, theme::text_dim());
-    let line = Rect::from_min_max(pos2(full.left() + 60.0, y - 2.0), pos2(full.right() - 60.0, y + 2.0));
+    // The buttons grow with the room there is.
+    let k = (full.height() / (PHONE_TABS_H + PHONE_SONG_H)).sqrt();
+    // The seek line, as wide as the cover, a thumb's height to aim at, and the times under it.
+    let y = full.top() + 14.0;
+    let line = Rect::from_x_y_ranges(full.left() + 24.0..=full.right() - 24.0, y - 2.0..=y + 2.0);
+    for (x, align, secs) in [(line.left(), Align2::LEFT_CENTER, pos), (line.right(), Align2::RIGHT_CENTER, total)] {
+        ui.painter().text(pos2(x, y + 18.0), align, fmt_time(secs as u32), theme::regular(12.0), theme::text_dim());
+    }
     let resp = ui.interact(line.expand2(vec2(8.0, 13.0)), ui.scope_id().with("phone-seek"), Sense::click_and_drag());
     resp.widget_info(|| egui::WidgetInfo::slider(total > 0.0, pos as f64, crate::tr!("ui-seek")));
     let at = line.left() + line.width() * if total > 0.0 { (pos / total).clamp(0.0, 1.0) } else { 0.0 };
@@ -3199,23 +3202,23 @@ fn phone_controls(app: &mut App, ui: &mut Ui, full: Rect, t: &crate::model::Trac
         }
     }
     // Shuffle, previous, play, next, repeat.
-    let cy = full.top() + 58.0;
+    let cy = full.center().y - 2.0;
     let x = |i: f32| full.left() + full.width() * (i + 0.5) / 5.0;
     let lit = |on: bool| if on { accent } else { theme::text_dim() };
     // A dot beside the ones that are on, towards the middle: the accent alone can look much
     // like the dimmed icon.
     let dot = |ui: &Ui, at: f32, on: bool| if on { ui.painter().circle_filled(pos2(at, cy), 2.0, accent); };
-    dot(ui, x(0.0) + 16.0, app.queue.shuffled());
-    dot(ui, x(4.0) - 16.0, app.queue.repeat != Repeat::Off);
-    if phone_button(ui, "shuffle", pos2(x(0.0), cy), icon::SHUFFLE, 18.0, crate::tr!("ui-shuffle"), lit(app.queue.shuffled())) {
+    dot(ui, x(0.0) + 16.0 * k, app.queue.shuffled());
+    dot(ui, x(4.0) - 16.0 * k, app.queue.repeat != Repeat::Off);
+    if phone_button(ui, "shuffle", pos2(x(0.0), cy), icon::SHUFFLE, 18.0 * k, crate::tr!("ui-shuffle"), lit(app.queue.shuffled())) {
         app.toggle_shuffle();
     }
-    if phone_button(ui, "previous", pos2(x(1.0), cy), icon::SKIP_BACK, 24.0, crate::tr!("ui-previous"), theme::text()) {
+    if phone_button(ui, "previous", pos2(x(1.0), cy), icon::SKIP_BACK, 24.0 * k, crate::tr!("ui-previous"), theme::text()) {
         app.prev();
     }
-    ui.painter().circle_filled(pos2(x(2.0), cy), 24.0, theme::text());
-    phone_play(app, ui, pos2(x(2.0), cy), 11.0, theme::on_text());
-    if phone_button(ui, "next", pos2(x(3.0), cy), icon::SKIP_FORWARD, 24.0, crate::tr!("ui-next"), theme::text()) {
+    ui.painter().circle_filled(pos2(x(2.0), cy), 24.0 * k, theme::text());
+    phone_play(app, ui, pos2(x(2.0), cy), 11.0 * k, theme::on_text());
+    if phone_button(ui, "next", pos2(x(3.0), cy), icon::SKIP_FORWARD, 24.0 * k, crate::tr!("ui-next"), theme::text()) {
         app.next();
     }
     let (glyph, repeats) = match app.queue.repeat {
@@ -3223,7 +3226,7 @@ fn phone_controls(app: &mut App, ui: &mut Ui, full: Rect, t: &crate::model::Trac
         Repeat::All => (icon::REPEAT, true),
         Repeat::One => (icon::REPEAT_1, true),
     };
-    if phone_button(ui, "repeat", pos2(x(4.0), cy), glyph, 18.0, crate::tr!("ui-repeat"), lit(repeats)) {
+    if phone_button(ui, "repeat", pos2(x(4.0), cy), glyph, 18.0 * k, crate::tr!("ui-repeat"), lit(repeats)) {
         app.queue.repeat = app.queue.repeat.next();
     }
     // What now playing shows. The one that's on, tapped again, leaves just the cover, as
