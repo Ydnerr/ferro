@@ -76,6 +76,8 @@ public final class AeriActivity extends NativeActivity {
             case "signout":
                 runOnUiThread(() -> CookieManager.getInstance().removeAllCookies(null));
                 return "";
+            case "hz":
+                return String.valueOf(getWindowManager().getDefaultDisplay().getRefreshRate());
             case "media":
                 runOnUiThread(() -> PlayerService.update(this, value));
                 return "";

@@ -50,10 +50,14 @@ pub fn between_bars(window: egui::Rect) -> egui::Rect {
     egui::Rect::from_min_max(points(inside.left, inside.top), points(inside.right, inside.bottom)).intersect(window)
 }
 
-/// How it runs here, for the log: after every 3 seconds of movement, the frames a second and
-/// what each cost this thread. Few frames that cost little were held back by the screen.
-pub fn note_frame() {
-    static SEEN: std::sync::Mutex<[f64; 6]> = std::sync::Mutex::new([0.0; 6]);
+/// How it runs here, for the log: after every 3 seconds of dragging, and of what moves by
+/// itself, the frames a second, where their time went, and how many took one, two or more
+/// refreshes of the screen. `drew`: the last frame's time without the wait for the screen.
+pub fn note_frame(finger: bool, drew: f32) {
+    #[derive(Clone, Copy)]
+    struct Seen { frames: f64, ms: f64, cpu: f64, drew: f64, most: f64, took: [u32; 3] }
+    const NONE: Seen = Seen { frames: 0.0, ms: 0.0, cpu: 0.0, drew: 0.0, most: 0.0, took: [0; 3] };
+    static STATE: std::sync::Mutex<(f64, f64, f64, [Seen; 2])> = std::sync::Mutex::new((0.0, 0.0, 0.0, [NONE; 2]));
     let clock = |id| {
         let mut t = libc::timespec { tv_sec: 0, tv_nsec: 0 };
         // SAFETY: it only writes the time.
@@ -61,16 +65,28 @@ pub fn note_frame() {
         t.tv_sec as f64 * 1e3 + t.tv_nsec as f64 / 1e6
     };
     let (now, cpu) = (clock(libc::CLOCK_MONOTONIC), clock(libc::CLOCK_THREAD_CPUTIME_ID));
-    let [last, last_cpu, frames, ms, work, most] = &mut *SEEN.lock().unwrap();
-    let (gap, took) = (now - *last, cpu - *last_cpu);
-    (*last, *last_cpu) = (now, cpu);
-    // Further apart, nothing moved.
-    if gap < 90.0 {
-        (*frames, *ms, *work, *most) = (*frames + 1.0, *ms + gap, *work + took, most.max(took));
+    let mut state = STATE.lock().unwrap();
+    if state.0 == 0.0 {
+        // SAFETY: only this thread, the one that draws: ahead of downloads and decoding.
+        unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, -8) };
     }
-    if *ms > 3000.0 {
-        log::info!("{:.0} frames a second, {:.1} ms of work each, {most:.0} at most", *frames * 1e3 / *ms, *work / *frames);
-        (*frames, *ms, *work, *most) = (0.0, 0.0, 0.0, 0.0);
+    if state.2 == 0.0 {
+        state.2 = request("hz", "").ok().and_then(|hz| hz.parse().ok()).unwrap_or(60.0);
+    }
+    let (gap, worked, hz) = (now - state.0, cpu - state.1, state.2);
+    (state.0, state.1) = (now, cpu);
+    // Further apart, nothing moved.
+    if gap > 90.0 {
+        return;
+    }
+    let s = &mut state.3[usize::from(finger)];
+    (s.frames, s.ms, s.cpu, s.drew, s.most) = (s.frames + 1.0, s.ms + gap, s.cpu + worked, s.drew + f64::from(drew) * 1e3, s.most.max(worked));
+    s.took[((gap * hz / 1e3).round() as usize).clamp(1, 3) - 1] += 1;
+    if s.ms > 3000.0 {
+        let Seen { frames: n, ms, cpu, drew, most, took } = std::mem::replace(s, NONE);
+        log::info!("{}: {:.0} frames a second of {hz:.0}, {:.1} ms of processor ({most:.0} at most), {:.1} drawing, {:.1} waiting; refreshes {took:?}", if finger { "finger" } else { "by itself" }, n * 1e3 / ms, cpu / n, drew / n, (ms - drew) / n);
+        // Asked again: the phone changes it.
+        state.2 = 0.0;
     }
 }
 

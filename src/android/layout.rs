@@ -13,6 +13,10 @@ impl Layout {
         self.landscape_zoom.unwrap_or(current)
     }
 
+    pub fn touched(&self) -> bool {
+        self.contact.is_some()
+    }
+
     pub fn adapt_input(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
         ctx.options_mut(|options| options.input_options.max_click_dist = 9.0);
         // A canceled Android touch emits PointerGone without a button-up.

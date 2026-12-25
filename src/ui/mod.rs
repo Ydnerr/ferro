@@ -2567,6 +2567,9 @@ impl eframe::App for App {
         pace::frame(ctx);
         #[cfg(target_os = "android")]
         {
+            if ctx.current_pass_index() == 0 {
+                crate::android::note_frame(self.touch.touched(), frame.info().cpu_usage.unwrap_or(0.0));
+            }
             let quality = self.audio_quality[usize::from(crate::android::on_mobile_data())];
             self.backend.set_quality(quality == 2, quality == 0);
         }
@@ -3283,7 +3286,6 @@ impl eframe::App for App {
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
         #[cfg(target_os = "android")]
         {
-            crate::android::note_frame();
             self.touch.adapt_input(ctx, raw);
             raw.screen_rect = raw.screen_rect.map(crate::android::between_bars);
         }
