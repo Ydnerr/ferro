@@ -136,7 +136,7 @@ static STATE: LazyLock<RwLock<State>> =
 
 /// The default folder's name in the Music folder, and the one it had before the app was
 /// renamed, which those who have it keep.
-const DEFAULT_NAMES: [&str; 2] = ["Aeri", "ytm-rs"];
+const DEFAULT_NAMES: [&str; 2] = [crate::NAME, if cfg!(target_os = "android") { "Aeri" } else { "ytm-rs" }];
 
 /// The system's Music folder. `YTM_MUSIC_DIR` is another to use, for test runs: without it
 /// they'd be in the listener's own.

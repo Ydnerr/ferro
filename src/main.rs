@@ -95,6 +95,8 @@ use crossbeam_channel::unbounded;
 
 /// The app's name. On Android it's a changed version, under a name of its own.
 pub const NAME: &str = if cfg!(target_os = "android") { "Ferro" } else { "Aeri" };
+/// Where it comes from, for the services that ask who is calling.
+pub const REPO: &str = if cfg!(target_os = "android") { "https://github.com/Ydnerr/ferro" } else { "https://github.com/grapedjuice/ytm-rs" };
 /// Its log's name, this run's and the last's.
 const LOGS: [&str; 2] = if cfg!(target_os = "android") { ["ferro.log", "ferro.prev.log"] } else { ["aeri.log", "aeri.prev.log"] };
 /// Window size on first launch, and the smallest it may be (points).
