@@ -39,8 +39,10 @@ names a key of your own and `KEYSTORE_PASSWORD` holds its password. An update ha
 with the same key, or Android wants the old app removed first, with its data. Keep it private.
 
 `android/native/Cargo.toml` is a manifest of its own. After taking a newer Aeri, bring its
-dependencies and version in line with the one at the root, and run `cargo metadata` in
-`android/native` for its `Cargo.lock`.
+dependencies and version in line with the one at the root, and the packages in its `Cargo.lock`
+with the root's too: security fixes come there first.
+[This script](https://github.com/Ydnerr/pmos-build/blob/aeri-android/tools/samain-lock.py) does
+that, and `cargo audit` says what's left.
 
 The workflow [apk.yml](../.github/workflows/apk.yml) builds it on every push. A job of
 its own then signs with the repository's secrets `KEYSTORE` (the file in base64) and
