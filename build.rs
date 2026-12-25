@@ -1,8 +1,7 @@
 // Embed the app icon into the Windows executable (Explorer, taskbar, shortcuts).
 fn main() {
     println!("cargo:rerun-if-changed=assets/icon/icon.ico");
-    theme_covers();
-    theme_presets();
+    themes();
     locales();
     lastfm_key();
     // Recognize song's Core Audio tap is macOS 14.2 on: weakly, so the app still starts on
@@ -61,40 +60,29 @@ fn lastfm_key() {
     std::fs::write(std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("lastfm_key.rs"), out).unwrap();
 }
 
-// Embed every theme (assets/themes/presets/<id>.json) as a table of id and text.
-fn theme_presets() {
-    let dir = std::path::Path::new(&std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("assets/themes/presets");
-    println!("cargo:rerun-if-changed={}", dir.display());
-    let mut entries: Vec<_> = std::fs::read_dir(&dir)
-        .map(|rd| rd.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "json")).collect())
-        .unwrap_or_default();
+// Embed every built-in theme (assets/themes/presets/<id>.json) as a table of id and text. On
+// Android also the ones Aeri leaves to its theme site, with their covers (android/themes).
+fn themes() {
+    let android = std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("android");
+    let own = ["../themes/presets", "../themes/covers"].map(|d| if android { d } else { "" });
+    theme_table(&["assets/themes/presets", own[0]], "theme_presets.rs", |p| format!("include_str!({p:?})"));
+    theme_table(&[own[1]], "theme_covers.rs", |p| format!("include_bytes!({p:?}).as_slice()"));
+}
+
+fn theme_table(dirs: &[&str], to: &str, include: impl Fn(String) -> String) {
+    let root = std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
+    let mut entries: Vec<_> = dirs.iter().filter(|d| !d.is_empty()).flat_map(|d| {
+        println!("cargo:rerun-if-changed={}", root.join(d).display());
+        std::fs::read_dir(root.join(d)).unwrap().map(|e| e.unwrap().path())
+    }).collect();
     entries.sort();
     let mut out = String::from("&[\n");
     for p in entries {
         println!("cargo:rerun-if-changed={}", p.display());
-        let id = p.file_stem().unwrap().to_string_lossy();
-        out += &format!("    ({id:?}, include_str!({:?})),\n", p.display().to_string());
+        out += &format!("    ({:?}, {}),\n", p.file_stem().unwrap().to_string_lossy(), include(p.display().to_string()));
     }
     out += "]\n";
-    std::fs::write(std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("theme_presets.rs"), out).unwrap();
-}
-
-// Embed every theme preset's cover thumbnail (assets/themes/covers/<id>.jpg) as a
-// table the settings page looks up by preset id.
-fn theme_covers() {
-    let dir = std::path::Path::new(&std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("assets/themes/covers");
-    println!("cargo:rerun-if-changed={}", dir.display());
-    let mut entries: Vec<_> = std::fs::read_dir(&dir)
-        .map(|rd| rd.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "jpg")).collect())
-        .unwrap_or_default();
-    entries.sort();
-    let mut out = String::from("&[\n");
-    for p in entries {
-        let id = p.file_stem().unwrap().to_string_lossy();
-        out += &format!("    ({id:?}, include_bytes!({:?}).as_slice()),\n", p.display().to_string());
-    }
-    out += "]\n";
-    std::fs::write(std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("theme_covers.rs"), out).unwrap();
+    std::fs::write(std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join(to), out).unwrap();
 }
 
 // Embed every language's files (locales/<lang>/*.ftl) as a table of language and texts.
