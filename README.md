@@ -3,7 +3,7 @@
   <h1>Ferro</h1>
 </div>
 
-Ferro is a free music player for Android, without ads. It is a modified version of [Aeri](https://github.com/grapedjuice/ytm-rs) by grapedjuice and contributors, changed since December 2026. The Android part started from [jekooo2814's port](https://github.com/grapedjuice/ytm-rs/pull/1172).
+Ferro is a free music player for Android, without ads. It is a modified version of [Aeri](https://github.com/grapedjuice/ytm-rs) by grapedjuice and contributors, changed since December 2026. The Android part started from [jekooo2814's port](https://github.com/grapedjuice/ytm-rs/pull/1172). Ferro's own changes were made with Claude Opus 5.6.
 
 Ferro is licensed under GPL-3.0, like Aeri. It is an unofficial client, not made or endorsed by the Aeri project, YouTube or Google.
 
