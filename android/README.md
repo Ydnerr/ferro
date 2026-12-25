@@ -19,8 +19,8 @@ In portrait it has the phone layout. On its side it is wide enough for the deskt
 
 ## Building
 
-On x86-64 Linux with a JDK (17 or newer), stable Rust, Android SDK Platform 35, Build Tools
-35.0.0, NDK r27c, libclang, GCC, Perl, Make, zip and binutils. `ANDROID_HOME` and
+On x86-64 Linux with a JDK (17 or newer), stable Rust, Android SDK Platform 36, Build Tools
+36.0.0, NDK r27c, libclang, GCC, Perl, Make, zip and binutils. `ANDROID_HOME` and
 `ANDROID_NDK_HOME` point at the SDK and the NDK:
 
     rustup target add aarch64-linux-android
