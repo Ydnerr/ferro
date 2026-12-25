@@ -473,8 +473,9 @@ impl App {
                 log::info!("exported to {}", path.display());
                 let msg = crate::tr!("status-playlist-exported", title = title.as_str());
                 match path.parent() {
-                    Some(dir) => self.toast_folder(msg, dir.to_owned()),
-                    None => self.toast(msg),
+                    // Before Android 11 it's in the app's own folder, which nothing there opens.
+                    Some(dir) if !cfg!(target_os = "android") || dir.ends_with("Download") => self.toast_folder(msg, dir.to_owned()),
+                    _ => self.toast(msg),
                 }
             }
             Resp::Downloaded { title, path } => {

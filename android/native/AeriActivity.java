@@ -31,6 +31,13 @@ public final class AeriActivity extends NativeActivity {
             File music = getExternalFilesDir(Environment.DIRECTORY_MUSIC);
             if (music != null) Os.setenv("YTM_MUSIC_DIR", music.getAbsolutePath(), true);
         } catch (android.system.ErrnoException e) { throw new IllegalStateException(e); }
+        // Copies of what was picked in the last run, which is over: every one is a process of its own.
+        File[] picked = getCacheDir().listFiles((in, name) -> name.matches("[0-9a-f-]{36}"));
+        if (picked != null) for (File dir : picked) {
+            File[] files = dir.listFiles();
+            if (files != null) for (File file : files) file.delete();
+            dir.delete();
+        }
         System.loadLibrary("aeri");
         super.onCreate(state);
         // As fast as the screen goes: many phones hold an app they don't know at 60 Hz.
@@ -88,10 +95,11 @@ public final class AeriActivity extends NativeActivity {
                 runOnUiThread(() -> {
                     if (value.equals(getFilesDir().getPath())) { shareLogs(); return; }
                     Uri uri = Uri.parse(value);
-                    if ("https".equals(uri.getScheme()) || "http".equals(uri.getScheme())) {
-                        try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
-                        catch (ActivityNotFoundException ignored) {}
-                    }
+                    Intent intent = "https".equals(uri.getScheme()) || "http".equals(uri.getScheme()) ? new Intent(Intent.ACTION_VIEW, uri)
+                        : value.equals(downloads().getPath()) ? new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS) : null;
+                    if (intent == null) return;
+                    try { startActivity(intent); }
+                    catch (ActivityNotFoundException ignored) {}
                 });
                 return "";
             case "signout":
@@ -148,12 +156,25 @@ public final class AeriActivity extends NativeActivity {
             .putExtra(Intent.EXTRA_TEXT, text), null));
     }
 
+    private static File downloads() { return Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS); }
+
+    // Android has a file that Ferro didn't write since it was installed left alone.
+    private static File free(File dir, String name) {
+        File file = new File(dir, name);
+        int dot = name.lastIndexOf('.');
+        for (int i = 1; file.exists() && !file.canWrite(); i++)
+            file = new File(dir, name.substring(0, dot) + " (" + i + ")" + name.substring(dot));
+        return file;
+    }
+
     private void files(String op, JSONObject args, ArrayBlockingQueue<String> queue) throws Exception {
         if (op.equals("save") || op.equals("folder")) {
             boolean save = op.equals("save");
-            File dir = getExternalFilesDir(save ? Environment.DIRECTORY_DOCUMENTS : Environment.DIRECTORY_MUSIC);
+            // From Android 11 no other app sees Ferro's own folder, and any may add to Download.
+            File dir = save && Build.VERSION.SDK_INT >= 30 ? downloads()
+                : getExternalFilesDir(save ? Environment.DIRECTORY_DOCUMENTS : Environment.DIRECTORY_MUSIC);
             if (dir == null) { queue.offer(""); return; }
-            File target = save ? new File(dir, new File(args.getString("name")).getName()) : dir;
+            File target = save ? free(dir, new File(args.getString("name")).getName()) : dir;
             new AlertDialog.Builder(this).setTitle(args.getString("title")).setMessage(target.getPath())
                 .setPositiveButton(android.R.string.ok, (d, w) -> queue.offer(new JSONArray().put(target.getPath()).toString()))
                 .setNegativeButton(android.R.string.cancel, (d, w) -> queue.offer(""))

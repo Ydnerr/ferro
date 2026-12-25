@@ -30,4 +30,6 @@ These are in the app's own folder, which other apps can't read, and go when you 
 
 Songs kept for offline are in `Android/data/io.github.ydnerr.ferro`, and go with the app too. Before Android 11, other apps may be able to read them there.
 
+What you export (a playlist, your settings, your listening history) goes to your phone's Download folder. It stays there when you uninstall Ferro, and other apps that may read your files can read it. Before Android 11 it goes to `Android/data/io.github.ydnerr.ferro` instead.
+
 Ferro is a modified version of [Aeri](https://github.com/grapedjuice/ytm-rs). It doesn't use Aeri's servers for lyrics, Listen together or themes.
