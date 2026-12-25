@@ -1089,6 +1089,9 @@ fn new_releases(app: &mut App, ui: &mut Ui, now: f64) {
 pub(super) fn browse_label(title: &str) -> &str {
     match title {
         "Moods & genres" => tr!("nav-mood-genres"),
+        "You might also like" => tr!("related-songs"),
+        "Recommended playlists" => tr!("related-playlists"),
+        "Similar artists" => tr!("related-artists"),
         "Podcasts" => tr!("nav-podcasts"),
         "Moods & moments" => tr!("mood-group-moments"),
         "Genres" => tr!("mood-group-genres"),

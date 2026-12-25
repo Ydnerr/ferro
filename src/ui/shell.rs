@@ -3184,7 +3184,9 @@ fn phone_controls(app: &mut App, ui: &mut Ui, full: Rect, t: &crate::model::Trac
     // The seek line, as wide as the cover, a thumb's height to aim at, and the times under it.
     let y = full.top() + 14.0;
     let line = Rect::from_x_y_ranges(full.left() + 24.0..=full.right() - 24.0, y - 2.0..=y + 2.0);
-    for (x, align, secs) in [(line.left(), Align2::LEFT_CENTER, pos), (line.right(), Align2::RIGHT_CENTER, total)] {
+    // The length as lists have it: the sound's own is often part of a second off it.
+    let length = t.duration.map(|d| d as f32).filter(|d| (d - total).abs() < 1.5).unwrap_or(total);
+    for (x, align, secs) in [(line.left(), Align2::LEFT_CENTER, pos), (line.right(), Align2::RIGHT_CENTER, length)] {
         ui.painter().text(pos2(x, y + 18.0), align, fmt_time(secs as u32), theme::regular(12.0), theme::text_dim());
     }
     let resp = ui.interact(line.expand2(vec2(8.0, 13.0)), ui.scope_id().with("phone-seek"), Sense::click_and_drag());

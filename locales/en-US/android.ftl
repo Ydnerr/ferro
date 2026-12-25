@@ -2,6 +2,9 @@ android-no-tray = Android has no system tray.
 android-accent-desc = Choose System to follow your Android color palette, or pick a theme, file, or custom color.
 settings-themes-note = Ported from the Better Lyrics community themes. Each one restyles the background, lyrics, cover, player bar and the rest of the app, and every setting above works in all of them.
 nav-song-mix = Song mix
+related-songs = You might also like
+related-playlists = Recommended playlists
+related-artists = Similar artists
 # On a phone, the button beside Lyrics, Up next and Related that shows the song's cover.
 player-cover = Cover
 settings-quality-mobile = Audio quality on mobile data
