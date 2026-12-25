@@ -68,6 +68,11 @@ impl Prefs {
             };
             order.insert(at, (*p, !p.is_netease()));
         }
+        // Only Aeri's lyrics server has these, and Ferro doesn't ask it.
+        if cfg!(target_os = "android") {
+            use Provider::*;
+            order.retain(|(p, _)| !matches!(p, BLyricsRich | BinimumRich | PortatoRich | BLyricsSynced | BinimumSynced | LegatoSynced));
+        }
         let num = |k: &str| get(k).and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.0);
         let skipped = get("lyric_skip_languages").unwrap_or_default();
         let skipped: BTreeSet<_> = skipped.split(',').collect();
