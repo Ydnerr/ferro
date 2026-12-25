@@ -18,6 +18,9 @@ screens() {
   at 80 576 10; shot album; back 2
 }
 
+# What plays: 3 is playing, 2 paused.
+now() { echo "$(($(date +%s) - off)) s, $1: $(a dumpsys media_session | grep -A20 "package=$P" | grep -oP 'state=PlaybackState \{state=\K[^,]*|position=\K[0-9]+|description=.*' | head -4 | tr '\n' ' ')"; }
+
 # More than three songs with the screen off, some in doze, then what a headset and a call do.
 background() {
   tap 225 $tab 4; at 154 231 4; shot downloads; at 50 286 5; shot playing
@@ -26,7 +29,6 @@ background() {
   tap 135 $((bottom - 27)) 6; shot lyrics; tap 45 $((bottom - 27)) 2
   a cmd statusbar expand-notifications; sleep 3; shot notification; a cmd statusbar collapse; sleep 1
   a locksettings set-disabled false; a input keyevent 26; off=$(date +%s)
-  now() { echo "$(($(date +%s) - off)) s, $1: $(a dumpsys media_session | grep -A20 "package=$P" | grep -oP 'state=PlaybackState \{state=\K[^,]*|position=\K[0-9]+|description=.*' | head -4 | tr '\n' ' ')"; }
   { for _ in 1 2 3 4 5; do now "screen off"; sleep 8; done
     a dumpsys battery unplug; a dumpsys deviceidle force-idle > /dev/null
     for _ in 1 2 3 4 5; do now doze; sleep 8; done
@@ -46,20 +48,28 @@ leaving() {
   a settings put system user_rotation 1; sleep 4; shot sideways; a settings put system user_rotation 0; sleep 4; shot upright
 }
 
+# Last session's song waits, paused: a tap on it in Song mix plays it.
+again() {
+  off=$(date +%s); { for tapped in "a song of Song mix" "the same one, after a restart"; do a input keyevent 3; sleep 3; a am force-stop $P; open; sleep 8; bars; at 120 218 6; now "$tapped"; done; } | tee $OUT/again.txt
+  shot again
+}
+
 settings() {
   # A song of the phone's, paused: the message that one can't be played would lie over what's tapped.
   tap 225 $tab 4; at 154 231 4; at 50 286 2; a cmd media_session dispatch pause; sleep 9
   tap 315 $tab; shot settings; at 70 587; shot sound; a input swipe 540 1900 540 900 250; sleep 3; shot quality; back
-  at 70 413; shot themes; tap 109 260; shot dropdown; back 2
-  a input swipe 540 1900 540 500 250; sleep 3; shot settings-end
+  at 70 413; shot themes; at 109 236; shot dropdown; back 2
+  a input swipe 540 1900 540 500 250; sleep 3; shot settings-end; tap 150 486; shot content; back; a input swipe 540 1900 540 500 250; sleep 3
   tap 150 614 4; shot about; a input swipe 540 1900 540 500 250; sleep 3; shot about-end; back 2
 }
 
-# YouTube turns GitHub's servers away, after up to 15 seconds: the message has a Sign in button.
+# YouTube turns GitHub's servers away, after up to 15 seconds: the message has a Sign in button, and Play asks again.
+# The first result is a music video, of which there's only the sound.
 refused() {
-  open; sleep 2; tap 45 $tab; at 200 28; a input text hindia%sevaluasi; a input keyevent 66; sleep 10; shot song-results
-  at 120 470 0; for _ in $(seq 30); do log | tail -4 | grep -q "play .*refusing" && break; sleep 0.7; done; sleep 1; shot refused
-  tap 278 $((bottom - 205)) 9; shot sign-in; back; tap 150 $((tab - 60)) 0; shot cover-at-once; sleep 2; shot cover
+  turned() { log | grep -c "play .*refusing"; }
+  open; sleep 2; tap 45 $tab; at 200 28; a input text hindia%sevaluasi; a input keyevent 66; sleep 10; shot song-results; was=$(turned)
+  at 296 311 1; shot loading; for _ in $(seq 40); do [ "$(turned)" -gt "$was" ] && break; sleep 0.5; done; sleep 1; shot refused
+  tap 278 $((bottom - 205)) 9; shot sign-in; back; tap 278 $((tab - 60)) 1; shot asked-again; tap 150 $((tab - 60)) 0; shot cover-at-once; sleep 2; shot cover
   tap 36 $((bottom - 104)); tap 324 $((bottom - 104)) 12; shot shuffle-repeat; tap 315 $((bottom - 27)) 6; shot related; tap 45 $((bottom - 27)) 2; back 2
 }
 
@@ -95,8 +105,10 @@ suggestions() {
 exports() {
   copy=cache/0f8fad5b-d9cb-469f-a165-70867728950e
   a "echo other > '/sdcard/Download/Ferro settings.json'; run-as $P sh -c 'mkdir -p $copy; echo > $copy/song.flac'"
-  a am force-stop $P; open; sleep 8; bars; { echo "copies left: $(a "run-as $P ls cache" | grep -c 0f8fad5b)"; } | tee $OUT/exports.txt
-  at 200 28; a "input text 'https://music.youtube.com/playlist?list=PL4fGSI1pDJn6puJdseH2Rt9sMvt9E2M4i'"; a input keyevent 66; sleep 8; shot playlist; tap 281 580; tap 190 486; tap 162 553; press OK; shot playlist-exported; tap 276 $((tab - 63)) 5; shot opened-folder; open; sleep 2
+  a am force-stop $P; open; sleep 12; bars; { echo "copies left: $(a "run-as $P ls cache" | grep -c 0f8fad5b)"; } | tee $OUT/exports.txt
+  # One of Home's, with a title of one line.
+  list=$(a "run-as $P cat files/home.json" | grep -oE '"title":"[^"]{1,14}","subtitle":"[^"]*","thumbs":\[[^]]*\],"target":\{"Playlist":"[^"]+' | head -1 | grep -oE '[^"]+$')
+  at 200 28; a "input text 'https://music.youtube.com/playlist?list=$list'"; a input keyevent 66; sleep 8; shot playlist; tap 281 580; tap 190 486; tap 162 553; press OK; shot playlist-exported; tap 276 $((tab - 63)) 5; shot opened-folder; open; sleep 2
   tap 315 $tab; tap 150 110; a input text settings%sfile; sleep 2; back; tap 77 338; shot settings-export; press OK; shot settings-exported
   a "ls -l /sdcard/Download" | tee -a $OUT/exports.txt
 }
@@ -108,6 +120,6 @@ colours() {
 }
 
 start
-if [ "${2:-all}" = all ]; then for part in screens background leaving settings refused frames light suggestions exports colours; do echo "== $part"; $part; done; else "$2"; fi
+if [ "${2:-all}" = all ]; then for part in screens background leaving again settings refused frames light suggestions exports colours; do echo "== $part"; $part; done; else "$2"; fi
 log > $OUT/ferro.log
 adb logcat -d -b main,system,crash,events | grep -E "ferro|aeri|AndroidRuntime|DEBUG  |Fatal|am_proc_died|am_kill|am_crash" | tail -400 > $OUT/logcat.txt
