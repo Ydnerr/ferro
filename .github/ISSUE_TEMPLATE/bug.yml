@@ -1,0 +1,28 @@
+name: Bug
+description: Something in Ferro doesn't work / Ada yang nggak jalan di Ferro
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / Apa yang terjadi?
+      description: What you did, and what you saw instead. English or Indonesian. / Apa yang kamu lakukan, dan apa yang muncul. Boleh bahasa Indonesia.
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes:
+      label: Ferro version / Versi Ferro
+      placeholder: 0.5.0 (Settings › About / Pengaturan › Tentang)
+    validations: {required: true}
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version / HP dan versi Android
+      placeholder: Redmi Note 12, Android 14
+    validations: {required: true}
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Settings › About › Log files › Open / Pengaturan › Tentang › Berkas log › Buka
+      render: text
