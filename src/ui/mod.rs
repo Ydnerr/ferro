@@ -2888,7 +2888,8 @@ impl eframe::App for App {
             return;
         }
         self.sync_spectrum();
-        let screen = ctx.content_rect();
+        // All of it, behind a phone's status bar too. Menus and dialogs keep to `content_rect`.
+        let screen = ctx.viewport_rect();
         crate::phone::sync(&ctx);
         let phone = crate::phone::narrow();
 
@@ -3151,7 +3152,7 @@ impl eframe::App for App {
                 let w = shell::queue_w(self, (screen.width() - 40.0).min(shell::QUEUE_W.1));
                 let r = egui::Rect::from_min_size(egui::pos2(screen.right() - w * q, screen.top()), egui::vec2(w, screen.height() - self.bar_height()));
                 self.queue_float = Some(r);
-                egui::Area::new(queue_float_layer().id).order(egui::Order::Middle).fixed_pos(r.min).show(&ctx, |ui| {
+                egui::Area::new(queue_float_layer().id).order(egui::Order::Middle).fixed_pos(r.min).constrain_to(screen).show(&ctx, |ui| {
                     ui.allocate_rect(r, egui::Sense::click_and_drag());
                     ui.painter().rect_filled(r, 0.0, theme::panel(0.94));
                     // Its top is still the window's top: the window moves by it, around the heading.
@@ -3269,6 +3270,10 @@ impl eframe::App for App {
         shell::suggestions(self, &ctx);
         recognize::inline(self, &ctx);
         shell::toast(self, &ctx);
+        // What an open dialog dims ends at the status bar: the rest of it.
+        if let Some(layer) = ctx.memory(|m| m.top_modal_layer()).filter(|l| crate::phone::top() > 0.0 && l.id != egui::Id::unique("album-cover-preview")) {
+            egui::Painter::new(ctx.clone(), layer, screen).rect_filled(screen.with_max_y(crate::phone::top()), 0.0, theme::shade(0.55));
+        }
 
         // Full screen may have come or gone this frame, and the buttons go with it.
         titlebar::set_fullscreen(&ctx, self.fullscreen);
@@ -3295,6 +3300,7 @@ impl eframe::App for App {
         {
             self.touch.adapt_input(ctx, raw);
             raw.screen_rect = raw.screen_rect.map(crate::android::above_navigation);
+            raw.safe_area_insets = Some(egui::SafeAreaInsets(egui::epaint::MarginF32 { top: crate::phone::top(), ..Default::default() }));
         }
         self.zoom = ctx.zoom_factor();
         dev::dev_script(ctx, raw);

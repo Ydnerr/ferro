@@ -38,7 +38,7 @@ pub fn overlay(app: &mut App, ctx: &egui::Context, now: f64) {
         }
         return;
     }
-    let screen = ctx.content_rect();
+    let screen = ctx.viewport_rect();
     // One sheet the size of the window, coming up from its bottom edge. The player bar
     // stays over it (on its own layer, above this one), so it slides up behind the bar,
     // and around a floating bar it shows the whole way.
@@ -51,6 +51,7 @@ pub fn overlay(app: &mut App, ctx: &egui::Context, now: f64) {
     let video_only = video_only.then(|| app.shown_video().cloned()).flatten();
     egui::Area::new(layer().id)
         .order(layer().order)
+        .constrain_to(screen)
         .fixed_pos(sheet.min)
         // While it's moving, the pointer stays with what's under it, so a click doesn't
         // flash the hand of whatever slides past.

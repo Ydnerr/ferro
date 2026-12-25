@@ -111,7 +111,7 @@ public final class AeriActivity extends NativeActivity {
     // Settings > About > Log files. No other app sees the folder, so their ends go out as text.
     private void shareLogs() {
         StringBuilder text = new StringBuilder();
-        for (String name : new String[]{"aeri.prev.log", "aeri.log"}) {
+        for (String name : new String[]{"ferro.prev.log", "ferro.log"}) {
             try {
                 byte[] log = java.nio.file.Files.readAllBytes(new File(getFilesDir(), name).toPath());
                 int from = Math.max(0, log.length - 30000);

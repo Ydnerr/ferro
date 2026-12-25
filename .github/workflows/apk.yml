@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
     paths-ignore: ["**.md", "android/touch-tests/**"]
+  # Publishing a release builds it, and puts the APK on it.
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -33,12 +36,27 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
           SECRET: ${{ secrets.KEYSTORE }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          TAG: ${{ github.event.release.tag_name }}
         run: |
+          if [ -n "$TAG" ] && [ -z "$SECRET" ]; then echo "::error::A release needs the KEYSTORE and KEYSTORE_PASSWORD secrets."; exit 1; fi
           if [ -n "$SECRET" ]; then export KEYSTORE="$RUNNER_TEMP/key.jks"; base64 -d <<< "$SECRET" > "$KEYSTORE"; fi
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;$NDK" > /dev/null
           sudo apt-get update -q && sudo apt-get install -yq libclang-dev > /dev/null
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK"
           android/native/build.sh aarch64
-          mkdir apk && cp android/build/native/Aeri-Native.apk "apk/ferro-android-arm64-${GITHUB_SHA::7}.apk"
+          mkdir apk && cp android/build/native/Aeri-Native.apk "apk/ferro-android-arm64-${TAG:-${GITHUB_SHA::7}}.apk"
       - uses: actions/upload-artifact@v4
         with: {name: ferro-android, path: apk, if-no-files-found: error}
+
+  release:
+    if: github.event_name == 'release'
+    needs: apk
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: ferro-android, path: apk}
+      - run: gh release upload "$GITHUB_REF_NAME" apk/*.apk --clobber -R "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

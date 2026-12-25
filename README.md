@@ -7,7 +7,7 @@ Ferro is a free music player for Android, without ads. It is a modified version 
 
 Ferro is licensed under GPL-3.0, like Aeri. It is an unofficial client, not made or endorsed by the Aeri project, YouTube or Google.
 
-It is being tested, and there is no release yet. Test builds are under [Actions](https://github.com/Ydnerr/ferro/actions/workflows/apk.yml), which asks for a GitHub login. Please report problems [here](https://github.com/Ydnerr/ferro/issues), not to Aeri.
+The APK is under [Releases](https://github.com/Ydnerr/ferro/releases). Test builds are under [Actions](https://github.com/Ydnerr/ferro/actions/workflows/apk.yml), which asks for a GitHub login. Please report problems [here](https://github.com/Ydnerr/ferro/issues), not to Aeri.
 
 ## What it needs
 

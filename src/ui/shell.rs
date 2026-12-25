@@ -1217,7 +1217,7 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
     if tb.capsule_px.is_none() && (tb.band.is_some() || under.is_some()) && !theme::light() {
         let shade = |a: f32| flat.map_or_else(|| theme::shade(a), |c| theme::with_alpha(c, a));
         let r = ui.max_rect();
-        let screen = ui.ctx().content_rect();
+        let screen = ui.ctx().viewport_rect();
         let [a, px] = tb.band.unwrap_or([0.0, search_h + 34.0]);
         let band = Rect::from_min_max(pos2(r.left() - 28.0, screen.top()), pos2(r.right(), r.top() + px));
         let scrolled = (app.page_scrolled / 40.0).clamp(0.0, 1.0);
@@ -2157,7 +2157,7 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
         && let Some(bg) = app.bg.as_ref()
     {
         let b = &look.background;
-        let screen = ui.ctx().content_rect();
+        let screen = ui.ctx().viewport_rect();
         bg.paint(&ui.painter().with_clip_rect(full), screen, crate::shader::Params { time: 0.0, blend: app.art_blend, intensity: 0.0, saturation: b.saturation, dim: chrome.bar_cover_alpha, dim_prev: chrome.bar_cover_alpha, scale: b.scale, contrast: 1.0, dither: b.dither, rotate: 0.0, alpha: 1.0 });
     }
 

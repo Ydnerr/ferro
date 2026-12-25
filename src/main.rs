@@ -93,9 +93,11 @@ use std::sync::{Arc, OnceLock};
 
 use crossbeam_channel::unbounded;
 
-/// Window size on first launch, and the smallest it may be (points).
 /// The app's name. On Android it's a changed version, under a name of its own.
 pub const NAME: &str = if cfg!(target_os = "android") { "Ferro" } else { "Aeri" };
+/// Its log's name, this run's and the last's.
+const LOGS: [&str; 2] = if cfg!(target_os = "android") { ["ferro.log", "ferro.prev.log"] } else { ["aeri.log", "aeri.prev.log"] };
+/// Window size on first launch, and the smallest it may be (points).
 pub const DEFAULT_SIZE: [f32; 2] = [1200.0, 780.0];
 pub const MIN_SIZE: [f32; 2] = [760.0, 480.0];
 
@@ -495,7 +497,7 @@ fn log_file_path() -> Option<std::path::PathBuf> {
     if cfg!(debug_assertions) {
         return None;
     }
-    Some(data_dir().join("aeri.log"))
+    Some(data_dir().join(LOGS[0]))
 }
 
 #[cfg(windows)]
@@ -517,9 +519,9 @@ fn hwnd(_: &eframe::CreationContext) -> Option<*mut std::ffi::c_void> {
 /// kept under the new name, and what's left of the old ones goes, so a stale one isn't sent
 /// with a bug report.
 fn keep_last_log(dir: &std::path::Path) {
-    let (log, old) = (dir.join("aeri.log"), dir.join("ytm-rs.log"));
+    let (log, old) = (dir.join(LOGS[0]), dir.join("ytm-rs.log"));
     let last = if log.exists() { &log } else { &old };
-    let _ = std::fs::rename(last, dir.join("aeri.prev.log"));
+    let _ = std::fs::rename(last, dir.join(LOGS[1]));
     let _ = std::fs::remove_file(&old);
     let _ = std::fs::remove_file(dir.join("ytm-rs.prev.log"));
 }
