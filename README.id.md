@@ -9,9 +9,9 @@
   <p><a href="README.md">English</a> · <b>Bahasa Indonesia</b></p>
 </div>
 
-Ferro adalah pemutar musik gratis tanpa iklan untuk Android. Ferro versi ubahan dari [Aeri](https://github.com/grapedjuice/ytm-rs) buatan grapedjuice dan kontributornya, diubah sejak Desember 2026. Bagian Android-nya berawal dari [port buatan jekooo2814](https://github.com/grapedjuice/ytm-rs/pull/1172). Ubahan Ferro sendiri dibuat dengan Claude Opus 5.6.
+Ferro adalah klien musik open source nggak resmi untuk Android, ditulis dengan Rust. Ferro versi ubahan dari [Aeri](https://github.com/grapedjuice/ytm-rs) buatan grapedjuice dan kontributornya, diubah sejak Desember 2026. Bagian Android-nya berawal dari [port buatan jekooo2814](https://github.com/grapedjuice/ytm-rs/pull/1172). Ubahan Ferro sendiri dibuat dengan Claude Opus 5.6.
 
-Ferro bukan aplikasi resmi, dan nggak dibuat atau didukung oleh proyek Aeri, YouTube, maupun Google.
+Ferro nggak dibuat atau didukung oleh proyek Aeri, YouTube, maupun Google.
 
 <p align="center">
   <img src="docs/screenshots/home.webp" width="32%" alt="Beranda, lagu yang terakhir diputar ada di atas">
@@ -41,15 +41,15 @@ Ferro nggak update sendiri. Pasang APK yang lebih baru di atas yang lama, login 
 - Berhenti dulu kalau ada telepon atau video dari aplikasi lain, terus lanjut sendiri.
 - Kualitas suara diatur terpisah buat data seluler dan Wi-Fi.
 - Beranda dibuka dengan **Mix lagu**, 20 lagu yang terakhir kamu putar.
-- Lirik, antrean, lagu terkait, unduhan, equalizer, tema, dan warna aksen dari Android 12 ke atas.
+- Lirik, antrean, lagu terkait, lagu yang disimpan offline, equalizer, tema, dan warna aksen dari Android 12 ke atas.
 - 23 bahasa.
 
 ## Perlu tahu
 
 - Kalau YouTube mengubah sesuatu, sebagian Ferro bisa berhenti jalan sampai ada versi baru.
-- Lagu yang diunduh disimpan di folder aplikasinya. Kalau Ferro dihapus, lagunya ikut hilang.
+- Lagu yang disimpan offline ada di folder aplikasinya. Kalau Ferro dihapus, lagunya ikut hilang.
 - Login berarti pakai akun Google di aplikasi nggak resmi. Kalau ragu, pakai aja tanpa akun.
-- Ferro nggak punya iklan, analitik, atau server sendiri. Semua layanan yang dihubungi ditulis di [PRIVACY.md](PRIVACY.md) (bahasa Inggris).
+- Ferro nggak punya analitik atau server sendiri. Semua layanan yang dihubungi ditulis di [PRIVACY.md](PRIVACY.md) (bahasa Inggris).
 
 ## Kalau ada masalah
 

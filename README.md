@@ -9,9 +9,9 @@
   <p><b>English</b> · <a href="README.id.md">Bahasa Indonesia</a></p>
 </div>
 
-Ferro is a free music player for Android, without ads. It is a modified version of [Aeri](https://github.com/grapedjuice/ytm-rs) by grapedjuice and contributors, changed since December 2026. The Android part started from [jekooo2814's port](https://github.com/grapedjuice/ytm-rs/pull/1172). Ferro's own changes were made with Claude Opus 5.6.
+Ferro is an unofficial open-source music client for Android, written in Rust. It is a modified version of [Aeri](https://github.com/grapedjuice/ytm-rs) by grapedjuice and contributors, changed since December 2026. The Android part started from [jekooo2814's port](https://github.com/grapedjuice/ytm-rs/pull/1172). Ferro's own changes were made with Claude Opus 5.6.
 
-It is an unofficial client, not made or endorsed by the Aeri project, YouTube or Google.
+It is not made or endorsed by the Aeri project, YouTube or Google.
 
 <p align="center">
   <img src="docs/screenshots/home.webp" width="32%" alt="Home, with the songs played last on top">
@@ -52,7 +52,7 @@ Ferro doesn't update itself. Install a newer APK over the old one, and your sign
 - Pause for a call or another app's video, and play on after it.
 - Audio quality of its own for mobile data and for Wi-Fi.
 - Home starts with **Song mix**, the 20 songs you played last.
-- Lyrics, Up next, Related, downloads, an equalizer, themes, and the accent color of Android 12 and newer.
+- Lyrics, Up next, Related, songs kept for offline, an equalizer, themes, and the accent color of Android 12 and newer.
 - 23 languages.
 - On its side, the phone gets the desktop layout.
 
@@ -61,12 +61,12 @@ Android has nothing for these, so they are not in it: recognizing what plays, re
 ## Good to know
 
 - When YouTube changes something, parts of Ferro can stop working until a new version.
-- Downloaded songs are in the app's own folder. Uninstalling Ferro deletes them.
+- Songs kept for offline are in the app's own folder. Uninstalling Ferro deletes them.
 - Signing in uses your Google account in an unofficial app. If you'd rather not, use it without one.
 
 ## Privacy
 
-Ferro has no ads, no analytics and no servers of its own. [PRIVACY.md](PRIVACY.md) lists every service it talks to, and what each one gets.
+Ferro has no analytics and no servers of its own. [PRIVACY.md](PRIVACY.md) lists every service it talks to, and what each one gets.
 
 ## If something is wrong
 

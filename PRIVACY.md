@@ -27,6 +27,6 @@ These are in the app's own folder, which other apps can't read, and go when you 
 - **Listening history**: which songs you play, when, and how much of each, for Song mix and your statistics. It is never sent anywhere. You can turn it off, export it or clear it under Settings › Storage. Each play carries a short code made from your account (a hash, not the ID itself), to tell accounts apart, and exports include it.
 - Pictures, lyrics and songs kept so they aren't fetched again, your settings, and the log. The log leaves your phone only when you share it from Settings › About.
 
-Songs you download are in `Android/data/io.github.ydnerr.ferro`, and go with the app too. Before Android 11, other apps may be able to read them there.
+Songs kept for offline are in `Android/data/io.github.ydnerr.ferro`, and go with the app too. Before Android 11, other apps may be able to read them there.
 
 Ferro is a modified version of [Aeri](https://github.com/grapedjuice/ytm-rs). It doesn't use Aeri's servers for lyrics, Listen together or themes.
