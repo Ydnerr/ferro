@@ -1,5 +1,5 @@
 #!/bin/bash
-# Ferro in an emulator the size of a phone. The second argument is one part of it (a function below), or `all`.
+# Ferro in an emulator the size of a phone. The second argument has the parts to run (functions below), or `all`.
 . "$(dirname "$0")/common.sh"
 
 start() {
@@ -68,7 +68,7 @@ settings() {
 refused() {
   turned() { log | grep -c "play .*refusing"; }
   open; sleep 2; tap 45 $tab; at 200 28; a input text hindia%sevaluasi; a input keyevent 66; sleep 10; shot song-results; was=$(turned)
-  at 296 311 1; shot loading; for _ in $(seq 40); do [ "$(turned)" -gt "$was" ] && break; sleep 0.5; done; sleep 1; shot refused
+  adb emu network delay 2000 > /dev/null; at 296 311 1; shot loading; adb emu network delay none > /dev/null; for _ in $(seq 40); do [ "$(turned)" -gt "$was" ] && break; sleep 0.5; done; sleep 1; shot refused
   tap 278 $((bottom - 205)) 9; shot sign-in; back; tap 278 $((tab - 60)) 1; shot asked-again; tap 150 $((tab - 60)) 0; shot cover-at-once; sleep 2; shot cover
   tap 36 $((bottom - 104)); tap 324 $((bottom - 104)) 12; shot shuffle-repeat; tap 315 $((bottom - 27)) 6; shot related; tap 45 $((bottom - 27)) 2; back 2
 }
@@ -107,7 +107,7 @@ exports() {
   a "echo other > '/sdcard/Download/Ferro settings.json'; run-as $P sh -c 'mkdir -p $copy; echo > $copy/song.flac'"
   a am force-stop $P; open; sleep 12; bars; { echo "copies left: $(a "run-as $P ls cache" | grep -c 0f8fad5b)"; } | tee $OUT/exports.txt
   # One of Home's, with a title of one line.
-  list=$(a "run-as $P cat files/home.json" | grep -oE '"title":"[^"]{1,14}","subtitle":"[^"]*","thumbs":\[[^]]*\],"target":\{"Playlist":"[^"]+' | head -1 | grep -oE '[^"]+$')
+  list=$(a "run-as $P cat files/home.json" | grep -aoE '"title":"[^"]{1,14}","subtitle":"[^"]*","thumbs":\[[^]]*\],"target":\{"Playlist":"[^"]+' | head -1 | grep -oE '[^"]+$')
   at 200 28; a "input text 'https://music.youtube.com/playlist?list=$list'"; a input keyevent 66; sleep 8; shot playlist; tap 281 580; tap 190 486; tap 162 553; press OK; shot playlist-exported; tap 276 $((tab - 63)) 5; shot opened-folder; open; sleep 2
   tap 315 $tab; tap 150 110; a input text settings%sfile; sleep 2; back; tap 77 338; shot settings-export; press OK; shot settings-exported
   a "ls -l /sdcard/Download" | tee -a $OUT/exports.txt
@@ -120,6 +120,7 @@ colours() {
 }
 
 start
-if [ "${2:-all}" = all ]; then for part in screens background leaving again settings refused frames light suggestions exports colours; do echo "== $part"; $part; done; else "$2"; fi
+parts=${2:-all}; [ "$parts" = all ] && parts="screens background leaving again settings refused frames light suggestions exports colours"
+for part in $parts; do echo "== $part"; $part; done
 log > $OUT/ferro.log
 adb logcat -d -b main,system,crash,events | grep -E "ferro|aeri|AndroidRuntime|DEBUG  |Fatal|am_proc_died|am_kill|am_crash" | tail -400 > $OUT/logcat.txt
