@@ -386,6 +386,11 @@ pub const SLIDERS_HORIZONTAL: &str = "M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M1
 /// Lucide's wifi-off (ISC): over a page that can't load while offline.
 pub const WIFI_OFF: &str = "M12 20h.01M8.5 16.429a5 5 0 0 1 7 0M5 12.859a10 10 0 0 1 5.17-2.69M19 12.859a10 10 0 0 0-2.007-1.523M2 8.82a15 15 0 0 1 4.177-2.643M22 8.82a15 15 0 0 0-11.288-3.764M2 2l20 20";
 
+/// Lucide's info, eye-off and timer (ISC), for `theme::icon`'s of the same names.
+pub const INFO: &str = "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M12 16v-4M12 8h.01";
+pub const EYE_OFF: &str = "M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49M14.084 14.158a3 3 0 0 1-4.242-4.242M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143M2 2l20 20";
+pub const TIMER: &str = "M10 2h4M12 14l3-3M4 14a8 8 0 1 0 16 0a8 8 0 1 0-16 0";
+
 /// A Lucide icon (ISC) the icon font hasn't got, by its path data, stroked as the font's are.
 pub fn lucide(ui: &Ui, d: &'static str, center: Pos2, size: f32, color: Color32) {
     use std::collections::HashMap;

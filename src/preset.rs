@@ -2156,6 +2156,21 @@ pub fn hex(s: &str) -> Option<Color32> {
 
 const FILES: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/theme_presets.rs"));
 
+/// On a phone, menus have their icons on the right and rows a finger tall, and now playing's
+/// controls sit right on its background. Menus and dialogs are frosted glass in a theme that
+/// has nothing like it of its own.
+fn for_a_phone(p: &mut Preset) {
+    const FROST: Option<[f32; 3]> = Some([36.0, 1.5, 1.0]);
+    (p.chrome.bar_np_alpha, p.chrome.bar_np_border) = (Some(0.0), false);
+    let app = &mut p.app;
+    app.menu_look = MenuLook { row_px: 44.0, icon_right: true, separator: 0.07, min_px: 276.0, ..app.menu_look };
+    if app.glass.menu.is_none() {
+        app.menu_look.alpha = 0.72;
+        (app.menu_color, app.menu_border, app.menu_radius) = ("#120e16".to_owned(), 0.16, Some(18.0));
+        (app.glass.menu, app.glass.dialog, app.glass.toast) = (FROST, FROST, FROST);
+    }
+}
+
 /// The picture of a theme that's built in on Android only (JPEG).
 pub fn cover(id: &str) -> Option<&'static [u8]> {
     const COVERS: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/theme_covers.rs"));
@@ -2177,6 +2192,9 @@ pub fn all() -> &'static [Preset] {
             })
             .collect();
         v.sort_by_key(|p| (p.id != DEFAULT_ID, p.id != "classic", p.name.to_lowercase()));
+        if cfg!(target_os = "android") {
+            v.iter_mut().for_each(for_a_phone);
+        }
         v
     })
 }

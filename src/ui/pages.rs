@@ -2777,7 +2777,9 @@ pub(super) fn settings_sheet(app: &mut App, ctx: &egui::Context, region: Rect) {
     FILTER.set(SettingsFilter { words, ..Default::default() });
     let narrow = region.width() < SETTINGS_NARROW;
     // Clear of the window's own buttons, which stay over it.
-    let top = crate::phone::top() + if super::titlebar::custom() || cfg!(target_os = "macos") { 44.0 } else { 16.0 };
+    // On a phone it's a page like the others, on the same background.
+    let phone = narrow && crate::phone::on();
+    let top = crate::phone::top() + if super::titlebar::custom() || cfg!(target_os = "macos") { 44.0 } else if phone { 0.0 } else { 16.0 };
     let sheet = if narrow {
         region.with_min_y(region.top() + top)
     } else {
@@ -2790,7 +2792,9 @@ pub(super) fn settings_sheet(app: &mut App, ctx: &egui::Context, region: Rect) {
     ctx.move_to_top(layer);
     // The sheet stops above the player bar so the bar stays usable, but its scrim covers the
     // whole window so the bar does not remain visually bright under Settings.
-    egui::Painter::new(ctx.clone(), layer, ctx.viewport_rect()).rect_filled(ctx.viewport_rect(), 0.0, theme::shade(0.45 * e));
+    if !phone {
+        egui::Painter::new(ctx.clone(), layer, ctx.viewport_rect()).rect_filled(ctx.viewport_rect(), 0.0, theme::shade(0.45 * e));
+    }
     egui::Area::new(egui::Id::unique("settings-sheet")).order(egui::Order::Middle).fixed_pos(region.min).constrain(false).show(ctx, |ui| {
         ui.set_clip_rect(region);
         // The app shows through, dimmed, and a click on it closes Settings.
@@ -2801,7 +2805,12 @@ pub(super) fn settings_sheet(app: &mut App, ctx: &egui::Context, region: Rect) {
         let [r, g, b, _] = frame.fill.to_srgba_unmultiplied();
         let radius = if narrow { egui::CornerRadius { nw: frame.corner_radius.nw, ne: frame.corner_radius.ne, sw: 0, se: 0 } } else { frame.corner_radius };
         let frame = frame.fill(Color32::from_rgb(r, g, b)).corner_radius(radius);
-        ui.painter().add(if narrow { frame.shadow(egui::epaint::Shadow::NONE) } else { frame }.paint(sheet));
+        if phone {
+            super::shell::background(app, ui, ctx.viewport_rect(), super::clock());
+            ui.painter().rect_filled(region, 0.0, theme::panel(0.25));
+        } else {
+            ui.painter().add(if narrow { frame.shadow(egui::epaint::Shadow::NONE) } else { frame }.paint(sheet));
+        }
         // Clicks on the sheet are its own.
         ui.interact(sheet, ui.scope_id().with("sheet"), Sense::click());
         let line = egui::Stroke::new(1.0, theme::glass(0.07));
@@ -4344,7 +4353,7 @@ fn settings_themes(app: &mut App, ui: &mut Ui) {
         FILTER.with_borrow_mut(|f| f.total += shown.len());
         section_label(ui, tr!("settings-themes"), settings_value(Some(&current)).as_deref());
         if !filtering() {
-            widgets::note(ui, tr!("settings-themes-included-note"), theme::regular(13.0), theme::text_dim());
+            widgets::note(ui, if cfg!(target_os = "android") { tr!("settings-themes-note") } else { tr!("settings-themes-included-note") }, theme::regular(13.0), theme::text_dim());
             ui.add_space(12.0);
         }
         themes(app, ui, &shown);
@@ -6323,7 +6332,8 @@ pub(super) fn option_row(ui: &mut Ui, label: &str, selected: bool) -> egui::Resp
 
 /// An option with an icon before it.
 fn option_row_marked(ui: &mut Ui, label: &str, mark: Option<char>, selected: bool) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), if crate::phone::on() { 44.0 } else { 34.0 }), Sense::click());
+    widgets::row_line(ui, rect);
     let resp = widgets::named(resp, label).on_hover_cursor(egui::CursorIcon::PointingHand);
     let h = theme::anim_bool(ui.ctx(), resp.id.with("h"), resp.hovered(), 0.12);
     if h > 0.0 || selected {

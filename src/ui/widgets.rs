@@ -534,6 +534,14 @@ pub fn icon_at(ui: &Ui, center: Pos2, glyph: char, size: f32, color: Color32) {
     if !crate::preset::active().app.icons.is_empty() && super::vector::name_of(glyph).is_some_and(|name| super::vector::paint(ui, name, center, size * 1.1, color)) {
         return;
     }
+    if let Some(d) = match glyph {
+        theme::icon::INFO => Some(super::vector::INFO),
+        theme::icon::EYE_OFF => Some(super::vector::EYE_OFF),
+        theme::icon::TIMER => Some(super::vector::TIMER),
+        _ => None,
+    } {
+        return super::vector::lucide(ui, d, center, size, color);
+    }
     // The same sharp heart a liked song shows, not the font's: menus show both (#505).
     if glyph == theme::icon::HEART {
         heart(ui, center, size, 0.0, color, color);
@@ -1560,7 +1568,7 @@ pub fn card_menu_contents(ui: &mut Ui, c: &Card, liked: bool, pin: Option<Side>,
             }
             if super::actions::shareable(t) {
                 menu_divider(ui);
-                if menu_action(ui, None, crate::tr!("ui-copy-link")) {
+                if menu_action(ui, crate::phone::on().then_some(icon::LINK), if crate::phone::on() { crate::tr!("ui-share") } else { crate::tr!("ui-copy-link") }) {
                     acts.push(Action::Share(t.clone()));
                 }
             }
@@ -1710,6 +1718,19 @@ fn widest_id(ui: &Ui) -> egui::Id {
     ui.layer_id().id.with("menu-widest")
 }
 
+/// On a phone, a line between the menu row `row` and the one right above it. Between groups
+/// there's [`menu_divider`].
+pub fn row_line(ui: &Ui, row: Rect) {
+    if !crate::phone::on() {
+        return;
+    }
+    let (id, pass) = (widest_id(ui).with("row"), ui.ctx().cumulative_pass_nr());
+    let (seen, above) = ui.ctx().data_mut(|d| std::mem::replace(d.get_temp_mut_or_default::<(u64, f32)>(id), (pass, row.bottom())));
+    if seen == pass && (row.top() - above).abs() < 4.0 {
+        ui.painter().hline(row.shrink(12.0).x_range(), (row.top() + above) / 2.0, egui::Stroke::new(1.0, theme::glass(0.07)));
+    }
+}
+
 /// A thin line between groups of menu rows.
 pub fn menu_divider(ui: &mut Ui) {
     ui.add_space(5.0);
@@ -1794,7 +1815,8 @@ fn menu_row_at(ui: &mut Ui, glyph: Option<char>, label: &str, arrow: bool, unlik
     if lit {
         ui.painter().rect_filled(rect, theme::menu_row_radius(), theme::glass(m.hover));
     }
-    if m.separator > 0.0 {
+    row_line(ui, rect);
+    if m.separator > 0.0 && !crate::phone::on() {
         ui.painter().hline(rect.x_range(), rect.bottom() + ui.spacing().item_spacing.y / 2.0, egui::Stroke::new(1.0, theme::glass(m.separator)));
     }
     let color = if lit { theme::text() } else { theme::text_dim() };
@@ -1876,31 +1898,146 @@ fn add_to_playlist(ui: &Ui, resp: Response, picked: bool, t: &Track, acts: &mut 
 /// where it is in the queue, for a row of the queue's own.
 pub fn song_menu(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, remove: Option<&PlaylistRemove>, queued: Option<usize>, acts: &mut Vec<Action>) {
     menu_body(ui, crate::preset::active().app.menu_look.min_px);
+    if crate::phone::on() {
+        // Taller than a phone on its side.
+        let room = ui.ctx().content_rect().height() - 40.0;
+        egui::ScrollArea::vertical().max_height(room).min_scrolled_height(room).show(ui, |ui| song_actions(ui, t, album, liked, remove, queued, acts));
+        return;
+    }
     song_actions(ui, t, album, liked, remove, queued, acts);
+}
+
+/// The top of a phone's song menu: which song it's for. A tap goes to its album.
+fn song_header(ui: &mut Ui, t: &Track, album: Option<&str>, acts: &mut Vec<Action>) {
+    let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 56.0), Sense::click());
+    let resp = named(resp, &t.title);
+    if resp.is_pointer_button_down_on() {
+        ui.painter().rect_filled(r, theme::menu_row_radius(), theme::glass(0.08));
+    }
+    let y = r.center().y;
+    let art = Rect::from_center_size(pos2(r.left() + 32.0, y), Vec2::splat(44.0));
+    paint_song_cover(ui, art, t, theme::thumb_radius());
+    let mut end = r.right() - 8.0;
+    let to = go_to_album(t, album);
+    if to.is_some() {
+        icon_at(ui, pos2(end - 8.0, y), icon::CHEVRON_RIGHT, 16.0, theme::text_dim());
+        end -= 22.0;
+    }
+    let kind = galley(ui, if t.has_video() { crate::tr!("ui-video") } else { crate::tr!("ui-song") }, theme::regular(12.0), theme::text_dim(), 70.0);
+    let badge = Rect::from_min_max(pos2(end - kind.size().x - 16.0, y - 11.0), pos2(end, y + 11.0));
+    ui.painter().rect_filled(badge, 11.0, theme::glass(0.1));
+    ui.painter().galley(badge.center() - kind.size() / 2.0, kind, theme::text_dim());
+    let (x, w) = (art.right() + 10.0, badge.left() - art.right() - 18.0);
+    text_at(ui, pos2(x, y - 19.0), &t.title, theme::semibold(14.5), theme::text(), w);
+    text_at(ui, pos2(x, y + 2.0), &t.artist_line(), theme::regular(12.5), theme::text_dim(), w);
+    if let Some(id) = to.filter(|_| resp.clicked()) {
+        acts.push(Action::Open(Target::Album(id)));
+        ui.close();
+    }
+}
+
+/// What's done most with a song, as a phone's buttons: with their names under them, or
+/// without and Dislike among them.
+fn song_buttons(ui: &mut Ui, t: &Track, liked: bool, names: bool, acts: &mut Vec<Action>) {
+    let (n, gap) = if names { (4.0, 8.0) } else { (5.0, 6.0) };
+    let w = ((ui.available_width() - (n - 1.0) * gap) / n).floor();
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = gap;
+        let button = |ui: &mut Ui, glyph: Option<char>, name: &str| {
+            let (r, resp) = ui.allocate_exact_size(vec2(w, if names { 60.0 } else { 38.0 }), Sense::click());
+            let pill = r.with_max_y(r.top() + 38.0);
+            ui.painter().rect_filled(pill, 19.0, theme::glass(if resp.is_pointer_button_down_on() { 0.22 } else { 0.1 }));
+            if let Some(glyph) = glyph {
+                icon_at(ui, pill.center(), glyph, 18.0, theme::text());
+            }
+            if names {
+                let g = galley(ui, name, theme::regular(11.5), theme::text_dim(), w + gap);
+                ui.painter().galley(pos2(r.center().x - g.size().x / 2.0, pill.bottom() + 5.0), g, theme::text_dim());
+            }
+            (pill, named(resp, name))
+        };
+        let (pill, resp) = button(ui, (!liked).then_some(icon::HEART), crate::tr!("ui-like"));
+        let like = if liked {
+            // Held to unlike, as everywhere.
+            let gesture = super::ratings::like_gesture(ui, &resp, super::ratings::rating_id(t), true, None);
+            super::ratings::unlike_heart(ui, pill.center(), 18.0, 1.0, theme::text(), theme::text(), gesture.progress);
+            if gesture.hint {
+                super::ratings::unlike_hint(ui, &resp);
+            }
+            gesture.activate
+        } else {
+            resp.clicked()
+        };
+        if like {
+            acts.push(Action::Like(t.clone(), !liked));
+            ui.close();
+        }
+        let tapped = |ui: &mut Ui, glyph: char, name: &str| {
+            let (_, resp) = button(ui, Some(glyph), name);
+            if resp.clicked() {
+                ui.close();
+            }
+            resp
+        };
+        // A song already on the phone says so. Deleting it is further down the menu.
+        let download = |ui: &mut Ui, acts: &mut Vec<Action>| {
+            if crate::downloads::file_for(t).is_some() {
+                let _ = tapped(ui, icon::CHECK, crate::tr!("ui-downloaded"));
+            } else if tapped(ui, icon::DOWNLOAD, crate::tr!("settings-download")).clicked() {
+                acts.push(Action::Download(t.clone()));
+            }
+        };
+        if names {
+            download(ui, acts);
+        } else if tapped(ui, icon::THUMBS_DOWN, crate::tr!("ui-dislike-song")).clicked() {
+            acts.push(Action::Dislike(t.clone()));
+        }
+        let resp = tapped(ui, icon::LIST_PLUS, crate::tr!("transfer-playlist"));
+        let picked = resp.clicked();
+        add_to_playlist(ui, resp, picked, t, acts);
+        if tapped(ui, icon::LINK, crate::tr!("ui-share")).clicked() {
+            acts.push(Action::Share(Target::Song(t.clone())));
+        }
+        if !names {
+            download(ui, acts);
+        }
+    });
 }
 
 /// The song menu's items, for menus that add their own (now playing's options).
 pub fn song_actions(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, remove: Option<&PlaylistRemove>, queued: Option<usize>, acts: &mut Vec<Action>) {
-    if menu_row(ui, Some(icon::HEART), if liked { crate::tr!("ui-unlike") } else { crate::tr!("ui-like-song") }, true, liked.then_some(t)) {
+    // A phone's has the most used ones as buttons, and what takes the song away last.
+    let phone = crate::phone::on();
+    if phone {
+        song_header(ui, t, album, acts);
+        menu_divider(ui);
+        song_buttons(ui, t, liked, true, acts);
+        menu_divider(ui);
+        song_actions_rest(ui, t, album, queued, acts);
+        menu_divider(ui);
+    } else if menu_row(ui, Some(icon::HEART), if liked { crate::tr!("ui-unlike") } else { crate::tr!("ui-like-song") }, true, liked.then_some(t)) {
         acts.push(Action::Like(t.clone(), !liked));
     }
+    let hide = if phone { icon::EYE_OFF } else { icon::LIST_MINUS };
     if menu_action(ui, Some(icon::THUMBS_DOWN), crate::tr!("ui-dislike-song")) {
         acts.push(Action::Dislike(t.clone()));
     }
     let hidden = song_hidden(ui.ctx(), &t.id);
-    if menu_action(ui, Some(if hidden { icon::LIST_PLUS } else { icon::LIST_MINUS }), if hidden { crate::tr!("ui-unhide-song") } else { crate::tr!("ui-hide-song") }) {
+    if menu_action(ui, Some(if hidden { icon::LIST_PLUS } else { hide }), if hidden { crate::tr!("ui-unhide-song") } else { crate::tr!("ui-hide-song") }) {
         acts.push(Action::Hide(t.clone(), !hidden));
     }
     // The artist Go to artist opens, or the one the song is hidden by.
     let artists = || t.artists.iter().filter_map(|a| Some((a.id.as_deref()?, a.name.as_str())));
     if let Some((id, name)) = artists().find(|(id, _)| artist_hidden(ui.ctx(), id)).or_else(|| artists().next()) {
         let hidden = artist_hidden(ui.ctx(), id);
-        if menu_action(ui, Some(if hidden { icon::LIST_PLUS } else { icon::LIST_MINUS }), if hidden { crate::tr!("ui-unhide-artist") } else { crate::tr!("ui-hide-artist") }) {
+        if menu_action(ui, Some(if hidden { icon::LIST_PLUS } else { hide }), if hidden { crate::tr!("ui-unhide-artist") } else { crate::tr!("ui-hide-artist") }) {
             acts.push(Action::HideArtist { ids: vec![id.to_owned()], name: name.to_owned(), hide: !hidden });
         }
     }
-    let (resp, picked) = menu_row_at(ui, Some(icon::LIST_PLUS), crate::tr!("ui-add-playlist"), false, None, false);
-    add_to_playlist(ui, resp, picked, t, acts);
+    if !phone {
+        let (resp, picked) = menu_row_at(ui, Some(icon::LIST_PLUS), crate::tr!("ui-add-playlist"), false, None, false);
+        add_to_playlist(ui, resp, picked, t, acts);
+    }
     if let Some(remove) = remove
         && menu_action(ui, Some(icon::LIST_MINUS), crate::tr!("ui-remove-playlist"))
     {
@@ -1923,12 +2060,12 @@ pub fn song_actions(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, re
     {
         acts.push(Action::SpeedDial(Target::Song(t.clone()), !pinned));
     }
-    if menu_action(ui, None, crate::tr!("ui-copy-link")) {
+    if !phone && menu_action(ui, None, crate::tr!("ui-copy-link")) {
         acts.push(Action::Share(Target::Song(t.clone())));
     }
     match crate::downloads::file_for(t) {
         Some(path) => {
-            if menu_action(ui, Some(icon::FOLDER_OPEN), crate::tr!("widget-show-in-folder")) {
+            if !phone && menu_action(ui, Some(icon::FOLDER_OPEN), crate::tr!("widget-show-in-folder")) {
                 crate::downloads::show_file(&path);
             }
             // A music video's row finds its song version's file, which is kept under the song's id.
@@ -1937,19 +2074,24 @@ pub fn song_actions(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, re
             }
         }
         None => {
-            if menu_action(ui, Some(icon::DOWNLOAD), crate::tr!("settings-download")) {
+            if !phone && menu_action(ui, Some(icon::DOWNLOAD), crate::tr!("settings-download")) {
                 acts.push(Action::Download(t.clone()));
             }
         }
     }
-    menu_divider(ui);
-    song_actions_rest(ui, t, album, queued, acts);
+    if !phone {
+        menu_divider(ui);
+        song_actions_rest(ui, t, album, queued, acts);
+    }
 }
 
 /// [`song_actions`]' first five as a row of icons, each named on hover, for a menu that
 /// has to stay short: like (held to unlike, as the row is), dislike, add to playlist,
 /// copy link, and download or show it in its folder.
 pub fn song_action_icons(ui: &mut Ui, t: &Track, liked: bool, acts: &mut Vec<Action>) {
+    if crate::phone::on() {
+        return song_buttons(ui, t, liked, false, acts);
+    }
     let gap = 2.0;
     let w = ((ui.available_width() - 4.0 * gap) / 5.0).floor();
     ui.horizontal(|ui| {
@@ -2042,11 +2184,15 @@ pub fn song_actions_rest(ui: &mut Ui, t: &Track, album: Option<&str>, queued: Op
             }
         }
     }
+    let phone = crate::phone::on();
+    if phone {
+        menu_divider(ui);
+    }
     if menu_action(ui, Some(icon::RADIO), crate::tr!("player-start-radio")) {
         acts.push(Action::Radio(t.clone()));
     }
     let album = go_to_album(t, album);
-    if album.is_some() || t.first_artist_id().is_some() {
+    if !phone && (album.is_some() || t.first_artist_id().is_some()) {
         menu_divider(ui);
     }
     if let Some(id) = album
@@ -2058,7 +2204,7 @@ pub fn song_actions_rest(ui: &mut Ui, t: &Track, album: Option<&str>, queued: Op
         && menu_action(ui, Some(icon::USER), crate::tr!("player-go-to-artist")) {
             acts.push(Action::Open(Target::Artist(id.to_owned())));
         }
-    if crate::jam::is_video_id(&t.id) && menu_action(ui, Some(icon::MUSIC), crate::tr!("ui-song-info")) {
+    if crate::jam::is_video_id(&t.id) && menu_action(ui, Some(if phone { icon::INFO } else { icon::MUSIC }), crate::tr!("ui-song-info")) {
         acts.push(Action::SongInfo(t.clone()));
     }
     if crate::ytm::upload_entity(&t.id).is_some() {

@@ -378,7 +378,10 @@ impl App {
             }
             Action::Share(target) => {
                 self.share_pending = Some(share_url(&target, self.youtube_links));
-                self.toast(crate::tr!("status-link-copied"));
+                // Android asks where it should go, copying it among the answers.
+                if !cfg!(target_os = "android") {
+                    self.toast(crate::tr!("status-link-copied"));
+                }
             }
             Action::Pin(id, on) => {
                 self.pinned.retain(|p| *p != id);

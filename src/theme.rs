@@ -1019,6 +1019,10 @@ pub fn icon_font(size: f32) -> FontId {
 
 /// Lucide icons (ISC), subset to the glyphs used here.
 pub mod icon {
+    /// Not in the font: `widgets::icon_at` draws these from their outlines.
+    pub const INFO: char = '\u{f0000}';
+    pub const EYE_OFF: char = '\u{f0001}';
+    pub const TIMER: char = '\u{f0002}';
     pub const HOUSE: char = '\u{e0f5}';
     pub const COMPASS: char = '\u{e09b}';
     pub const LIBRARY: char = '\u{e100}';

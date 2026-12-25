@@ -78,9 +78,11 @@ public final class AeriActivity extends NativeActivity {
             case "signout":
                 runOnUiThread(() -> CookieManager.getInstance().removeAllCookies(null));
                 return "";
-            case "status bar":
-                runOnUiThread(() -> getWindow().getDecorView().setSystemUiVisibility(
-                    "light".equals(value) ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : 0));
+            case "bars":
+                runOnUiThread(() -> getWindow().getDecorView().setSystemUiVisibility(Integer.parseInt(value)));
+                return "";
+            case "share":
+                runOnUiThread(() -> share(value));
                 return "";
             case "hz":
                 return String.valueOf(getWindowManager().getDefaultDisplay().getRefreshRate());
@@ -118,8 +120,12 @@ public final class AeriActivity extends NativeActivity {
                 text.append("== ").append(name).append('\n').append(new String(log, from, log.length - from)).append('\n');
             } catch (IOException ignored) {}
         }
+        share(text.toString());
+    }
+
+    private void share(String text) {
         startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
-            .putExtra(Intent.EXTRA_TEXT, text.toString()), null));
+            .putExtra(Intent.EXTRA_TEXT, text), null));
     }
 
     private void files(String op, JSONObject args, ArrayBlockingQueue<String> queue) throws Exception {

@@ -41,22 +41,27 @@ pub fn message(action: &str, value: &str) {
     if let Err(e) = request(action, value) { log::warn!("Android {action}: {e}"); }
 }
 
-/// The window down to the navigation bar. The status bar stays in sight as well, over the
-/// app's background: `phone::top`.
-pub fn above_navigation(window: egui::Rect) -> egui::Rect {
+/// The window, with what's under the status bar and, in the phone layout, the navigation bar.
+/// Both stay in sight over the app's background, and `phone::BARS` is how much they take.
+pub fn behind_bars(window: egui::Rect) -> egui::Rect {
     let Some(app) = ACTIVITY.lock().unwrap().clone() else { return window };
     let inside = app.content_rect();
     let Some(px) = app.native_window().filter(|_| inside.bottom > inside.top) else { return window };
     let points = |x: i32, y: i32| egui::pos2(x as f32, y as f32) * (window.width() / px.width() as f32);
     let clear = egui::Rect::from_min_max(points(inside.left, inside.top), points(inside.right, inside.bottom)).intersect(window);
-    crate::phone::STATUS_BAR.store((clear.top() - window.top()).to_bits(), std::sync::atomic::Ordering::Relaxed);
-    clear.with_min_y(window.top())
+    let bottom = if clear.width() < crate::phone::NARROW { window.bottom() } else { clear.bottom() };
+    for (bar, height) in crate::phone::BARS.iter().zip([clear.top() - window.top(), bottom - clear.bottom()]) {
+        bar.store(height.to_bits(), std::sync::atomic::Ordering::Relaxed);
+    }
+    clear.with_min_y(window.top()).with_max_y(bottom)
 }
 
-/// The clock and icons of the status bar: dark over a light page.
-pub fn status_bar(ctx: &egui::Context, light: bool) {
-    let was = ctx.data_mut(|d| std::mem::replace(d.get_temp_mut_or(egui::Id::unique("status-bar"), false), light));
-    if was != light { message("status bar", if light { "light" } else { "" }); }
+/// What's on the status and navigation bars, dark where the app is light under them:
+/// `SYSTEM_UI_FLAG_LIGHT_STATUS_BAR` and `SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR`.
+pub fn bars(ctx: &egui::Context, light: bool) {
+    let flags = if light { 0x2000 | if crate::phone::bottom() > 0.0 { 0x10 } else { 0 } } else { 0 };
+    let was = ctx.data_mut(|d| std::mem::replace(d.get_temp_mut_or(egui::Id::unique("bars"), 0), flags));
+    if was != flags { message("bars", &flags.to_string()); }
 }
 
 /// How it runs here, for the log: after every 3 seconds of dragging, and of what moves by

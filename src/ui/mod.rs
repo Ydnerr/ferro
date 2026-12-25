@@ -2993,7 +2993,7 @@ impl eframe::App for App {
         let light = self.light_pages(&ctx) && !self.fullscreen;
         let bar_light = light && np < 0.5;
         #[cfg(target_os = "android")]
-        crate::android::status_bar(&ctx, bar_light);
+        crate::android::bars(&ctx, bar_light);
         theme::set_mode(&ctx, light);
         // The mini player, or nothing but the background while the window changes size.
         let layout = self.mini.layout(&ctx);
@@ -3026,7 +3026,12 @@ impl eframe::App for App {
         // Song menus, the mini player's too, offer Ctrl+click to add to it.
         widgets::set_quick_add(&ctx, self.quick_add_target().map(|(_, title)| title));
         // Before the mini player's early returns: its card's menu copies links too.
-        if let Some(url) = self.share_pending.take() { ctx.copy_text(url); }
+        if let Some(url) = self.share_pending.take() {
+            #[cfg(not(target_os = "android"))]
+            ctx.copy_text(url);
+            #[cfg(target_os = "android")]
+            crate::android::message("share", &url);
+        }
         let app_style = &look.app;
         // Once now playing has slid all the way up it hides everything but the player
         // bar, so the pages and the full-screen background under it aren't drawn.
@@ -3380,9 +3385,14 @@ impl eframe::App for App {
         shell::suggestions(self, &ctx);
         recognize::inline(self, &ctx);
         shell::toast(self, &ctx);
-        // What an open dialog dims ends at the status bar: the rest of it.
-        if let Some(layer) = ctx.memory(|m| m.top_modal_layer()).filter(|l| crate::phone::top() > 0.0 && l.id != egui::Id::unique("album-cover-preview")) {
-            egui::Painter::new(ctx.clone(), layer, screen).rect_filled(screen.with_max_y(crate::phone::top()), 0.0, theme::shade(0.55));
+        // What an open dialog dims ends at the phone's bars: the rest of it.
+        if let Some(layer) = ctx.memory(|m| m.top_modal_layer()).filter(|l| l.id != egui::Id::unique("album-cover-preview")) {
+            let painter = egui::Painter::new(ctx.clone(), layer, screen);
+            for bar in [screen.with_max_y(screen.top() + crate::phone::top()), screen.with_min_y(screen.bottom() - crate::phone::bottom())] {
+                if bar.height() > 0.0 {
+                    painter.rect_filled(bar, 0.0, theme::shade(0.55));
+                }
+            }
         }
 
         // Full screen may have come or gone this frame, and the buttons go with it.
@@ -3409,8 +3419,8 @@ impl eframe::App for App {
         #[cfg(target_os = "android")]
         {
             self.touch.adapt_input(ctx, raw);
-            raw.screen_rect = raw.screen_rect.map(crate::android::above_navigation);
-            raw.safe_area_insets = Some(egui::SafeAreaInsets(egui::epaint::MarginF32 { top: crate::phone::top(), ..Default::default() }));
+            raw.screen_rect = raw.screen_rect.map(crate::android::behind_bars);
+            raw.safe_area_insets = Some(egui::SafeAreaInsets(egui::epaint::MarginF32 { top: crate::phone::top(), bottom: crate::phone::bottom(), ..Default::default() }));
         }
         self.zoom = ctx.zoom_factor();
         dev::dev_script(ctx, raw);

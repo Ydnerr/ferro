@@ -12,16 +12,22 @@ pub const MIN_SIZE: [f32; 2] = [240.0, 160.0];
 /// A window on first launch there, until the shell gives it its own size.
 pub const SIZE: [f32; 2] = [360.0, 616.0];
 /// Narrower than this, the phone layout; a wider one (a tablet) keeps the sidebar.
-const NARROW: f32 = 700.0;
+pub const NARROW: f32 = 700.0;
 
 static IS_NARROW: AtomicBool = AtomicBool::new(false);
 
-/// The height of Android's status bar over the window's top, in points (`f32::to_bits`).
-pub static STATUS_BAR: AtomicU32 = AtomicU32::new(0);
+/// The heights of Android's status bar over the window's top and of its navigation bar over
+/// the bottom, in points (`f32::to_bits`).
+pub static BARS: [AtomicU32; 2] = [AtomicU32::new(0), AtomicU32::new(0)];
 
 /// How far down the window's top is the status bar's: only what's behind the app is drawn there.
 pub fn top() -> f32 {
-    f32::from_bits(STATUS_BAR.load(Ordering::Relaxed))
+    f32::from_bits(BARS[0].load(Ordering::Relaxed))
+}
+
+/// The same of the navigation bar at the bottom, in the phone layout.
+pub fn bottom() -> f32 {
+    f32::from_bits(BARS[1].load(Ordering::Relaxed))
 }
 
 /// Whether this is a phone: Android always is, and Cheip OS says so in `XDG_CURRENT_DESKTOP`.

@@ -1003,10 +1003,22 @@ fn song_info_dialog(ui: &mut Ui, track: &Track, credits: &SongCredits, audio: Op
     let line = |ui: &mut Ui, text: &str, font: egui::FontId, color: Color32| {
         ui.add(egui::Label::new(egui::RichText::new(text).font(font).color(color)).wrap());
     };
+    // Between its parts: on a phone a line too.
+    let phone = crate::phone::on();
+    let gap = |ui: &mut Ui, space: f32| {
+        if !phone {
+            ui.add_space(space);
+            return;
+        }
+        ui.add_space(10.0);
+        let (r, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 1.0), egui::Sense::hover());
+        ui.painter().rect_filled(r, 0.0, theme::glass_panel(0.1));
+        ui.add_space(10.0);
+    };
     line(ui, &track.title, theme::semibold(15.0), theme::text());
     ui.add_space(2.0);
     line(ui, &track.artist_line(), theme::regular(13.0), theme::text_dim());
-    ui.add_space(18.0);
+    gap(ui, 18.0);
     if let Some(d) = track.duration {
         field_label(ui, crate::tr!("ui-duration"));
         line(ui, &super::fmt_time(d), theme::regular(14.0), theme::text());
@@ -1015,11 +1027,12 @@ fn song_info_dialog(ui: &mut Ui, track: &Track, credits: &SongCredits, audio: Op
     if let Some(audio) = audio {
         field_label(ui, crate::tr!("ui-audio-quality"));
         if let Some(details) = audio.full() {
-            line(ui, &details, theme::regular(14.0), theme::text());
+            let chip = if phone { egui::Frame::new().inner_margin(egui::Margin::symmetric(7, 3)).corner_radius(7).fill(theme::glass(0.08)).stroke(egui::Stroke::new(1.0, theme::glass(0.16))) } else { egui::Frame::new() };
+            chip.show(ui, |ui| line(ui, &details, theme::regular(14.0), theme::text()));
             ui.add_space(2.0);
         }
         line(ui, &audio.origin_label(), theme::regular(12.5), theme::text_dim());
-        ui.add_space(14.0);
+        gap(ui, 14.0);
     }
     match credits {
         SongCredits::None => {}
@@ -1030,7 +1043,7 @@ fn song_info_dialog(ui: &mut Ui, track: &Track, credits: &SongCredits, audio: Op
             egui::ScrollArea::vertical().max_height(360.0).auto_shrink([false, true]).show(ui, |ui| {
                 for (i, c) in credits.iter().enumerate() {
                     if i > 0 {
-                        ui.add_space(14.0);
+                        gap(ui, 14.0);
                     }
                     field_label(ui, &c.role);
                     for name in &c.names {
@@ -1059,7 +1072,7 @@ fn description_dialog(ui: &mut Ui, text: &str) -> bool {
 
 /// A lone right-aligned Done for a dialog whose changes apply as they're made.
 fn done_button(ui: &mut Ui) -> bool {
-    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| widgets::pill(ui, crate::tr!("ui-done"), None, true).clicked()).inner
+    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| widgets::pill(ui, crate::tr!("ui-done"), None, !crate::phone::on()).clicked()).inner
 }
 
 /// Which playlists the Add to playlist dialog ticks: what YouTube Music says already

@@ -3064,7 +3064,7 @@ const PHONE_TABS_H: f32 = 56.0;
 
 /// How tall the bottom of a phone's window is: the tabs, under the song if there is one.
 pub(super) fn phone_bar_height(app: &App) -> f32 {
-    PHONE_TABS_H + if app.current().is_some() { PHONE_SONG_H } else { 0.0 }
+    PHONE_TABS_H + if app.current().is_some() { PHONE_SONG_H } else { 0.0 } + crate::phone::bottom()
 }
 
 /// A button for a thumb around `center`. `key` keeps its id while its name changes.
@@ -3081,7 +3081,8 @@ fn phone_button(ui: &mut Ui, key: &str, center: Pos2, glyph: char, size: f32, na
 /// The bottom of a phone's window: what's playing over the app's tabs or, while now playing
 /// is open, its controls, in the same room.
 fn phone_bar(app: &mut App, ui: &mut Ui) {
-    let full = ui.max_rect();
+    // Its fill goes on under the phone's navigation bar.
+    let full = ui.max_rect().with_max_y(ui.max_rect().bottom() - crate::phone::bottom());
     let track = app.current().cloned();
     // Registered first, so everything on the bar keeps its own taps.
     let space = ui.interact(full, ui.scope_id().with("phone-space"), Sense::click());
@@ -3170,6 +3171,8 @@ fn phone_tabs(app: &mut App, ui: &mut Ui, r: Rect) {
 /// Now playing's controls: the seek line, the transport, and what to show over them.
 fn phone_controls(app: &mut App, ui: &mut Ui, full: Rect, t: &crate::model::Track) {
     let accent = app.accent_color();
+    // They're right on now playing's background, darker towards the bottom to read them by.
+    vgradient(ui.painter(), ui.max_rect(), Color32::TRANSPARENT, theme::shade(0.45));
     let (pos, total) = phone_position(app, t);
     // The seek line between the times, a thumb's height to aim at.
     let y = full.top() + 16.0;
@@ -3199,10 +3202,11 @@ fn phone_controls(app: &mut App, ui: &mut Ui, full: Rect, t: &crate::model::Trac
     let cy = full.top() + 58.0;
     let x = |i: f32| full.left() + full.width() * (i + 0.5) / 5.0;
     let lit = |on: bool| if on { accent } else { theme::text_dim() };
-    // A dot beside the ones that are on: the accent alone can look much like the dimmed icon.
-    let dot = |ui: &Ui, i: f32, on: bool| if on { ui.painter().circle_filled(pos2(x(i) + 16.0, cy), 2.0, accent); };
-    dot(ui, 0.0, app.queue.shuffled());
-    dot(ui, 4.0, app.queue.repeat != Repeat::Off);
+    // A dot beside the ones that are on, towards the middle: the accent alone can look much
+    // like the dimmed icon.
+    let dot = |ui: &Ui, at: f32, on: bool| if on { ui.painter().circle_filled(pos2(at, cy), 2.0, accent); };
+    dot(ui, x(0.0) + 16.0, app.queue.shuffled());
+    dot(ui, x(4.0) - 16.0, app.queue.repeat != Repeat::Off);
     if phone_button(ui, "shuffle", pos2(x(0.0), cy), icon::SHUFFLE, 18.0, crate::tr!("ui-shuffle"), lit(app.queue.shuffled())) {
         app.toggle_shuffle();
     }
@@ -3236,8 +3240,12 @@ fn phone_controls(app: &mut App, ui: &mut Ui, full: Rect, t: &crate::model::Trac
         let sense = if off { Sense::hover() } else { Sense::click() };
         let resp = named(ui.interact(slot, ui.scope_id().with(("phone-view", i)), sense), label);
         let on = app.np_tab == view && !off;
-        let color = if off { theme::text_faint() } else { lit(on) };
+        let color = if off { theme::text_faint() } else if on { theme::text() } else { theme::text_dim() };
         let text = widgets::galley(ui, label, theme::semibold(13.0), color, w - 6.0);
+        if on {
+            let pill = Rect::from_center_size(slot.center(), vec2((text.size().x + 28.0).min(w - 2.0), 32.0));
+            ui.painter().rect_filled(pill, 16.0, theme::glass(0.16));
+        }
         ui.painter().galley(slot.center() - text.size() / 2.0, text, color);
         if resp.clicked() {
             app.np_tab = if on { NpTab::Art } else { view };
@@ -3699,7 +3707,7 @@ pub fn toast(app: &mut App, ctx: &egui::Context) {
     let shown = if theme::anim_off() { 1.0 } else { theme::ease_out(age / theme::secs(0.25) as f32) };
     let t = shown * (1.0 - ((age - hold) / theme::secs(0.4) as f32).clamp(0.0, 1.0));
     let screen = ctx.content_rect();
-    let over_bar = if crate::phone::narrow() { app.bar_height() + 12.0 } else { 104.0 };
+    let over_bar = if crate::phone::narrow() { app.bar_height() - crate::phone::bottom() + 12.0 } else { 104.0 };
     let (mut clicked, mut open) = (false, false);
     egui::Area::new(egui::Id::unique("toast"))
         .order(egui::Order::Tooltip)

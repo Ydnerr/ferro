@@ -244,7 +244,7 @@ pub(super) fn surface() -> egui::Frame {
     let dark = crate::preset::colour(&look.menu_color).map_or(Color32::from_gray(28), |c| theme::with_alpha(c, alpha));
     egui::Frame::new()
         .fill(if theme::light() { theme::surface_fill() } else { dark })
-        .stroke(if look.dialog_bottom_line { Stroke::NONE } else { Stroke::new(1.0, rule_color()) })
+        .stroke(if look.dialog_bottom_line { Stroke::NONE } else { Stroke::new(1.0, if crate::phone::on() { theme::glass(look.menu_border) } else { rule_color() }) })
         .corner_radius(theme::menu_radius())
         .shadow(egui::epaint::Shadow { offset: [0, 24], blur: 70, spread: 0, color: theme::shade(0.55) })
 }

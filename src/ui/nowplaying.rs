@@ -2739,7 +2739,7 @@ pub(super) fn sleep_row(app: &mut App, ui: &mut Ui) {
         Some(Sleep::At(at)) => minutes(at.saturating_duration_since(Instant::now()).as_secs().div_ceil(60)),
     };
     let mut pick = None;
-    submenu_row(ui, crate::tr!("player-sleep-timer"), &left, None, None, true, |ui| {
+    let at = submenu_row(ui, crate::tr!("player-sleep-timer"), &left, None, None, true, |ui| {
         widgets::menu_body(ui, 200.0);
         if widgets::menu_choice(ui, crate::tr!("player-sleep-off"), app.sleep.is_none()) {
             pick = Some(None);
@@ -2753,6 +2753,9 @@ pub(super) fn sleep_row(app: &mut App, ui: &mut Ui) {
             pick = Some(Some(Sleep::SongEnd));
         }
     });
+    if crate::phone::on() {
+        widgets::icon_at(ui, at - vec2(14.0, 0.0), icon::TIMER, 16.0, theme::text_dim());
+    }
     if let Some(sleep) = pick {
         app.set_sleep(sleep);
     }
@@ -2832,8 +2835,10 @@ fn lyric_options(app: &mut App, ui: &mut Ui) {
 /// A row naming something and what it's at (`value`, after `dot` when there is one); when
 /// `opens`, an arrow, and `contents` beside the menu on hover or click. The value keeps up
 /// to half the row and the label what's left, each cut short (full text on hover) to fit.
-fn submenu_row(ui: &mut Ui, label: &str, value: &str, dot: Option<Color32>, tip: Option<&str>, opens: bool, contents: impl FnOnce(&mut Ui)) {
-    let (row, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), if opens { Sense::click() } else { Sense::hover() });
+/// Returns where the value starts, halfway up the row.
+fn submenu_row(ui: &mut Ui, label: &str, value: &str, dot: Option<Color32>, tip: Option<&str>, opens: bool, contents: impl FnOnce(&mut Ui)) -> egui::Pos2 {
+    let (row, resp) = ui.allocate_exact_size(vec2(ui.available_width(), if crate::phone::on() { 44.0 } else { ROW }), if opens { Sense::click() } else { Sense::hover() });
+    widgets::row_line(ui, row);
     let resp = named(resp, label);
     let resp = if opens { resp.on_hover_cursor(egui::CursorIcon::PointingHand) } else { resp };
     let open = opens && widgets::submenu_open(ui, &resp);
@@ -2868,6 +2873,7 @@ fn submenu_row(ui: &mut Ui, label: &str, value: &str, dot: Option<Color32>, tip:
         widgets::icon_at(ui, pos2(row.right() - 18.0, row.center().y), icon::CHEVRON_RIGHT, 14.0, theme::text_dim());
         widgets::show_submenu(ui, &resp, contents);
     }
+    pos2(value_x, row.center().y)
 }
 
 pub(super) fn menu_caption(ui: &mut Ui, text: &str) {
