@@ -1328,6 +1328,10 @@ impl App {
             // rest of an album like this needs it too. Stop on the song instead.
             if let Some(block) = account_block(&msg, self.logged_in) {
                 self.skip_streak = 0;
+                // Play asks for it again.
+                if !self.jam.guest() {
+                    self.park_at_start();
+                }
                 self.toast(match block {
                     AccountBlock::Connection => crate::tr!("status-track-failed", title = title.as_str(), reason = msg.as_str()),
                     AccountBlock::Premium => crate::tr!("status-play-premium", title = title.as_str()),
@@ -1347,7 +1351,7 @@ impl App {
                 // The last song: radio's next songs, when they come, go on from it.
                 self.ended = !has_next;
                 // A guest's song is the room's to start again (`jam::sync`).
-                if self.ended && !self.jam.guest() {
+                if !self.jam.guest() {
                     self.park_at_start();
                 }
                 self.toast(crate::tr!("status-track-failed", title = title.as_str(), reason = reason));

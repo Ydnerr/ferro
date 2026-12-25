@@ -5885,7 +5885,7 @@ fn pinned_device_picker(app: &mut App, ui: &mut Ui, slot: Slot) {
 }
 
 /// A small circle going round, for something on its way.
-fn spinner(ui: &Ui, center: egui::Pos2, radius: f32, color: egui::Color32) {
+pub(super) fn spinner(ui: &Ui, center: egui::Pos2, radius: f32, color: egui::Color32) {
     let a = ui.input(|i| i.time) as f32 * 6.0;
     let points = (0..16).map(|i| {
         let t = a + i as f32 * 0.28;

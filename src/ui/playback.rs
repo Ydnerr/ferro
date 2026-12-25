@@ -463,6 +463,8 @@ impl App {
             super::jam::queue_replaced(self);
             self.queue_source = None;
             self.queue_list = None;
+            self.radio_pending = Some(self.radio_asks + 1);
+            self.play_on();
             cur
         } else {
             self.queue_source = None;
@@ -476,6 +478,13 @@ impl App {
         // Asked for even with a top-up still on its way, whose answer is then dropped: it
         // was for the queue this one replaces, and may be the song's radio, not the mix.
         self.ask_radio(seed, mix);
+    }
+
+    /// The song that's on was picked again: paused, as last session's is at first, it plays on.
+    pub(super) fn play_on(&mut self) {
+        if !self.playing() && !self.buffering {
+            self.toggle();
+        }
     }
 
     /// Ask for `seed`'s radio (or `mix`'s) for the queue, as the one now awaited.

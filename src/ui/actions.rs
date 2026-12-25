@@ -175,7 +175,7 @@ impl App {
             // (#648). Its Radio button and Start radio still put a radio in the queue's place.
             Action::Open(Target::Song(t)) if !self.autoplay => {
                 if self.playing_song().is(&t.id) {
-                    return;
+                    return self.play_on();
                 }
                 self.queue_source = None;
                 self.queue_list = None;

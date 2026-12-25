@@ -3149,7 +3149,11 @@ fn phone_play(app: &mut App, ui: &mut Ui, center: Pos2, r: f32, color: Color32) 
     let hit = Rect::from_center_size(center, vec2(54.0, 50.0).max(Vec2::splat(r * 4.4)));
     let name = if playing { crate::tr!("ui-pause") } else { crate::tr!("ui-play") };
     let resp = named(ui.interact(hit, ui.scope_id().with("phone-play"), Sense::click()), name);
-    widgets::play_pause_glyph(ui, center, r, color, playing);
+    if app.buffering {
+        super::pages::spinner(ui, center, r, color);
+    } else {
+        widgets::play_pause_glyph(ui, center, r, color, playing);
+    }
     if resp.clicked() {
         app.toggle();
     }
