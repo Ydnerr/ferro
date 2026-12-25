@@ -259,6 +259,10 @@ impl<T: 'static> EventLoop<T> {
                         self.window_target(),
                     );
                 },
+                // ytm-rs: before the first window there's none to tell, and eframe quits at an event
+                // of a window it doesn't have: the app closed when the phone turned as it opened.
+                MainEvent::ConfigChanged { .. }
+                    if !self.window_lost && self.android_app.native_window().is_none() => {},
                 MainEvent::ConfigChanged { .. } => {
                     let monitor = MonitorHandle::new(self.android_app.clone());
                     let old_scale_factor = monitor.scale_factor();
