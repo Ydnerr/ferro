@@ -2644,7 +2644,7 @@ pub(super) fn settings_sheet(app: &mut App, ctx: &egui::Context, region: Rect) {
     FILTER.set(SettingsFilter { words, ..Default::default() });
     let narrow = region.width() < SETTINGS_NARROW;
     // Clear of the window's own buttons, which stay over it.
-    let top = if super::titlebar::custom() || cfg!(target_os = "macos") { 44.0 } else { 16.0 };
+    let top = crate::phone::top() + if super::titlebar::custom() || cfg!(target_os = "macos") { 44.0 } else { 16.0 };
     let sheet = if narrow {
         region.with_min_y(region.top() + top)
     } else {

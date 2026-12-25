@@ -3139,6 +3139,10 @@ fn phone_controls(app: &mut App, ui: &mut Ui, full: Rect, t: &crate::model::Trac
     let cy = full.top() + 58.0;
     let x = |i: f32| full.left() + full.width() * (i + 0.5) / 5.0;
     let lit = |on: bool| if on { accent } else { theme::text_dim() };
+    // A dot beside the ones that are on: the accent alone can look much like the dimmed icon.
+    let dot = |ui: &Ui, i: f32, on: bool| if on { ui.painter().circle_filled(pos2(x(i) + 16.0, cy), 2.0, accent); };
+    dot(ui, 0.0, app.queue.shuffled());
+    dot(ui, 4.0, app.queue.repeat != Repeat::Off);
     if phone_button(ui, "shuffle", pos2(x(0.0), cy), icon::SHUFFLE, 18.0, crate::tr!("ui-shuffle"), lit(app.queue.shuffled())) {
         app.toggle_shuffle();
     }
@@ -3619,12 +3623,13 @@ pub fn toast(app: &mut App, ctx: &egui::Context) {
     let shown = if theme::anim_off() { 1.0 } else { theme::ease_out(age / theme::secs(0.25) as f32) };
     let t = shown * (1.0 - ((age - hold) / theme::secs(0.4) as f32).clamp(0.0, 1.0));
     let screen = ctx.content_rect();
+    let over_bar = if crate::phone::narrow() { app.bar_height() + 12.0 } else { 104.0 };
     let (mut clicked, mut open) = (false, false);
     egui::Area::new(egui::Id::unique("toast"))
         .order(egui::Order::Tooltip)
         .pivot(Align2::CENTER_BOTTOM)
         // Above the player bar; in the mini player, over the strip's middle.
-        .fixed_pos(Pos2::new(screen.center().x, if screen.height() < 200.0 { screen.center().y + 22.0 } else { screen.bottom() - 104.0 } + 14.0 * (1.0 - t)))
+        .fixed_pos(Pos2::new(screen.center().x, if screen.height() < 200.0 { screen.center().y + 22.0 } else { screen.bottom() - over_bar } + 14.0 * (1.0 - t)))
         .show(ctx, |ui| {
             ui.set_opacity(t);
             let glass = app.look().app.glass.toast.filter(|_| crate::shader::glass_ready());
@@ -3646,10 +3651,14 @@ pub fn toast(app: &mut App, ctx: &egui::Context) {
                 .inner_margin(egui::Margin::symmetric(18, 12))
                 .shadow(if glass.is_some() { ui.style().visuals.popup_shadow } else { egui::epaint::Shadow { offset: [0, 8], blur: 24, spread: 0, color: theme::shade(0.45) } })
                 .show(ui, |ui| {
-                    ui.set_max_width(520.0);
+                    ui.set_max_width(520.0_f32.min(screen.width() - 60.0));
                     let color = crate::preset::colour(&tl.text_color).filter(|_| !theme::light()).unwrap_or_else(theme::text);
                     ui.horizontal(|ui| {
-                        ui.label(widgets::ui_text(&msg, theme::regular(14.0), color));
+                        ui.scope(|ui| {
+                            // On a phone it takes more lines, and leaves the button its room.
+                            ui.set_max_width(ui.available_width() - if undo || folder.is_some() { 120.0 } else { 0.0 });
+                            ui.add(egui::Label::new(widgets::ui_text(&msg, theme::regular(14.0), color)).wrap());
+                        });
                         // A link-like button after the message: Undo, or an export's Open folder.
                         let button = |ui: &mut Ui, label: &str, tip: Option<&str>| {
                             ui.add_space(10.0);

@@ -4,7 +4,7 @@
 //! with room for a thumb.
 
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::Duration;
 
 /// The smallest a phone's window may be (points): the shell decides its size, not the app.
@@ -15,6 +15,14 @@ pub const SIZE: [f32; 2] = [360.0, 616.0];
 const NARROW: f32 = 700.0;
 
 static IS_NARROW: AtomicBool = AtomicBool::new(false);
+
+/// The height of Android's status bar over the window's top, in points (`f32::to_bits`).
+pub static STATUS_BAR: AtomicU32 = AtomicU32::new(0);
+
+/// How far down the window's top is the status bar's: only what's behind the app is drawn there.
+pub fn top() -> f32 {
+    f32::from_bits(STATUS_BAR.load(Ordering::Relaxed))
+}
 
 /// Whether this is a phone: Android always is, and Cheip OS says so in `XDG_CURRENT_DESKTOP`.
 /// `YTM_PHONE` set to 1 or 0 decides it anywhere else.

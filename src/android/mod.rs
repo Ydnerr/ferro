@@ -41,13 +41,22 @@ pub fn message(action: &str, value: &str) {
     if let Err(e) = request(action, value) { log::warn!("Android {action}: {e}"); }
 }
 
-/// What's left of the window between the status and navigation bars, which stay in sight.
-pub fn between_bars(window: egui::Rect) -> egui::Rect {
+/// The window down to the navigation bar. The status bar stays in sight as well, over the
+/// app's background: `phone::top`.
+pub fn above_navigation(window: egui::Rect) -> egui::Rect {
     let Some(app) = ACTIVITY.lock().unwrap().clone() else { return window };
     let inside = app.content_rect();
     let Some(px) = app.native_window().filter(|_| inside.bottom > inside.top) else { return window };
     let points = |x: i32, y: i32| egui::pos2(x as f32, y as f32) * (window.width() / px.width() as f32);
-    egui::Rect::from_min_max(points(inside.left, inside.top), points(inside.right, inside.bottom)).intersect(window)
+    let clear = egui::Rect::from_min_max(points(inside.left, inside.top), points(inside.right, inside.bottom)).intersect(window);
+    crate::phone::STATUS_BAR.store((clear.top() - window.top()).to_bits(), std::sync::atomic::Ordering::Relaxed);
+    clear.with_min_y(window.top())
+}
+
+/// The clock and icons of the status bar: dark over a light page.
+pub fn status_bar(ctx: &egui::Context, light: bool) {
+    let was = ctx.data_mut(|d| std::mem::replace(d.get_temp_mut_or(egui::Id::unique("status-bar"), false), light));
+    if was != light { message("status bar", if light { "light" } else { "" }); }
 }
 
 /// How it runs here, for the log: after every 3 seconds of dragging, and of what moves by

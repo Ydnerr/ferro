@@ -2906,6 +2906,8 @@ impl eframe::App for App {
         theme::set_file_theme(&ctx, self.file_theme());
         let light = self.light_pages(&ctx) && !self.fullscreen;
         let bar_light = light && np < 0.5;
+        #[cfg(target_os = "android")]
+        crate::android::status_bar(&ctx, bar_light);
         theme::set_mode(&ctx, light);
         // The mini player, or nothing but the background while the window changes size.
         let layout = self.mini.layout(&ctx);
@@ -3087,7 +3089,9 @@ impl eframe::App for App {
             let side_alpha = if app_style.nav_item.scroll_fill { side_alpha * (self.page_scrolled / 40.0).clamp(0.0, 1.0) } else { side_alpha };
             // The logo's row is 32 points tall.
             // On macOS the window controls and sidebar toggle occupy the row above it.
-            let below = if cfg!(target_os = "macos") { titlebar::HEIGHT as i8 } else { 0 };
+            // On a phone, its status bar does.
+            let status_bar = crate::phone::top().ceil() as i8;
+            let below = if cfg!(target_os = "macos") { titlebar::HEIGHT as i8 } else { status_bar };
             let side_margin = egui::Margin { left: 14, right: 14, top: titlebar::top_margin(16, 32.0) + below, bottom: 16 };
             let border = egui::Stroke::new(if app_style.sidebar_border > 0.0 { 1.0 } else { 0.0 }, theme::glass(app_style.sidebar_border));
             let side_frame = match app_style.sidebar {
@@ -3152,7 +3156,7 @@ impl eframe::App for App {
                     ui.painter().rect_filled(r, 0.0, theme::panel(0.94));
                     // Its top is still the window's top: the window moves by it, around the heading.
                     titlebar::drag_area(ui, egui::Rect::from_min_size(r.min, egui::vec2(r.width(), titlebar::HEIGHT)), "queue-float");
-                    let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(r.shrink2(egui::vec2(14.0, 16.0))));
+                    let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(r.shrink2(egui::vec2(14.0, 16.0)).with_min_y(r.top() + 16.0 + crate::phone::top())));
                     inner.set_clip_rect(r);
                     shell::queue_drawer(self, &mut inner);
                 });
@@ -3162,7 +3166,7 @@ impl eframe::App for App {
                 let w = shell::queue_w(self, room);
                 let panel = egui::Panel::right("queue").resizable(false)
                     .exact_size(w * q)
-                    .frame(egui::Frame::new().fill(theme::panel(0.42)).inner_margin(egui::Margin::symmetric(14, 16)))
+                    .frame(egui::Frame::new().fill(theme::panel(0.42)).inner_margin(egui::Margin { top: 16 + status_bar, ..egui::Margin::symmetric(14, 16) }))
                     .show_separator_line(false)
                     .show(ui, |ui| shell::queue_drawer(self, ui));
                 // Once it's all the way out: the left edge drags.
@@ -3172,7 +3176,7 @@ impl eframe::App for App {
             }
             let sheet = app_style.sheet.map_or((Color32::TRANSPARENT, 0), |[a, r]| (theme::glass(a), r as u8));
             let _content = egui::CentralPanel::default()
-                .frame(egui::Frame::new().fill(sheet.0).corner_radius(egui::CornerRadius { nw: sheet.1, ne: 0, sw: 0, se: 0 }).inner_margin(egui::Margin { left: if phone { 12 } else { 28 }, right: 0, top: if phone { 8 } else { titlebar::top_margin(14, 42.0) }, bottom: 0 }))
+                .frame(egui::Frame::new().fill(sheet.0).corner_radius(egui::CornerRadius { nw: sheet.1, ne: 0, sw: 0, se: 0 }).inner_margin(egui::Margin { left: if phone { 12 } else { 28 }, right: 0, top: status_bar + if phone { 8 } else { titlebar::top_margin(14, 42.0) }, bottom: 0 }))
                 .show(ui, |ui| {
                     let glass = crate::shader::glass_ready() && !light;
                     let under_top = glass && app_style.glass.top_bar.is_some();
@@ -3290,7 +3294,7 @@ impl eframe::App for App {
         #[cfg(target_os = "android")]
         {
             self.touch.adapt_input(ctx, raw);
-            raw.screen_rect = raw.screen_rect.map(crate::android::between_bars);
+            raw.screen_rect = raw.screen_rect.map(crate::android::above_navigation);
         }
         self.zoom = ctx.zoom_factor();
         dev::dev_script(ctx, raw);

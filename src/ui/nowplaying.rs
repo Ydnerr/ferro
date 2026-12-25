@@ -67,7 +67,7 @@ pub fn overlay(app: &mut App, ctx: &egui::Context, now: f64) {
             // Swallow input so the page underneath doesn't react.
             let sheet_id = ui.allocate_rect(shown, Sense::click_and_drag()).id;
             if let Some(video) = &video_only {
-                video_fullscreen(app, ui, rect, video, now);
+                video_fullscreen(app, ui, rect.with_min_y(rect.top() + crate::phone::top()), video, now);
                 return;
             }
             // It covers the window's top too: that still moves the window.
@@ -87,7 +87,7 @@ pub fn overlay(app: &mut App, ctx: &egui::Context, now: f64) {
                 }
             }
             let [pad_x, pad_y] = look.now_playing.fullscreen_padding.filter(|_| app.fullscreen).unwrap_or(if crate::phone::narrow() { [14.0, 8.0] } else { [32.0, 20.0] });
-            let area = rect.shrink2(vec2(pad_x, pad_y));
+            let area = rect.shrink2(vec2(pad_x, pad_y)).with_min_y(rect.top() + pad_y + crate::phone::top());
             let behind = behind_panel(app, ui.ctx(), area, now);
             backdrop(app, ui, sheet, shown, now, behind);
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(area));

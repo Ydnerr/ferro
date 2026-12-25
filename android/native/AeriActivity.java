@@ -78,6 +78,10 @@ public final class AeriActivity extends NativeActivity {
             case "signout":
                 runOnUiThread(() -> CookieManager.getInstance().removeAllCookies(null));
                 return "";
+            case "status bar":
+                runOnUiThread(() -> getWindow().getDecorView().setSystemUiVisibility(
+                    "light".equals(value) ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : 0));
+                return "";
             case "hz":
                 return String.valueOf(getWindowManager().getDefaultDisplay().getRefreshRate());
             case "media":
