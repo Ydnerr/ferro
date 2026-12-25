@@ -82,6 +82,18 @@ pub fn grip_entry(ui: &mut Ui, drag: &mut Option<RowDrag>, list: Id, i: usize, e
     grip_track(ui, drag, list, i, &entry.track, entry.jam_id());
 }
 
+/// A finger's grip on row `i` of `list`, as its drags on the row itself scroll: two lines at
+/// `at`. Call after building the row, which it's on top of.
+pub fn handle(ui: &Ui, drag: &mut Option<RowDrag>, list: Id, i: usize, entry: &Entry, at: Pos2) {
+    let grip = ui.interact(Rect::from_center_size(at, vec2(44.0, row_height(ui))), list.with(("handle", i)), Sense::DRAG);
+    if grip.drag_started() {
+        *drag = Some(RowDrag { list, from: i, track: entry.track.clone(), entry: entry.jam_id().map(str::to_owned), seen: ui.ctx().cumulative_frame_nr() });
+    }
+    for dy in [-3.0, 3.0] {
+        ui.painter().hline(at.x - 8.0..=at.x + 8.0, at.y + dy, egui::Stroke::new(1.8, theme::text_dim()));
+    }
+}
+
 fn grip_track(ui: &mut Ui, drag: &mut Option<RowDrag>, list: Id, i: usize, t: &Track, entry: Option<&str>) {
     let id = list.with(("grip", i));
     let finger = finger(ui);

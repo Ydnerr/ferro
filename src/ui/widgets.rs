@@ -1449,6 +1449,39 @@ pub fn card_sized(ui: &mut Ui, c: &Card, size: Vec2, wide: bool, liked: bool, pi
     }
 }
 
+/// A square of a phone's speed dial, `px` wide: the picture with its name on it. Tapped, it
+/// does what its card does, and held, its menu opens.
+pub fn dial_tile(ui: &mut Ui, c: &Card, px: f32, liked: bool, acts: &mut Vec<Action>) {
+    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(px), Sense::click());
+    if !ui.is_rect_visible(rect) {
+        return;
+    }
+    let resp = named(resp, &c.title);
+    let radius = theme::card_radius().min(12.0).round();
+    match &c.target {
+        Target::Album(id) | Target::Playlist(id) => paint_list_cover(ui, rect, &c.thumbs, id, radius, 1.0),
+        Target::Song(t) => paint_song_cover(ui, rect, t, radius),
+        Target::Artist(_) => paint_cover(ui, rect, &c.thumbs, radius, 1.0),
+    }
+    // Darker towards the name. The corners are the last strip's, which the fade ends at.
+    let (ink, foot) = (theme::shade(0.7), rect.with_min_y(rect.bottom() - radius));
+    super::shell::vgradient(ui.painter(), rect.with_min_y(rect.top() + px * 0.35).with_max_y(foot.top()), Color32::TRANSPARENT, ink);
+    let r = radius as u8;
+    ui.painter().rect_filled(foot, egui::CornerRadius { nw: 0, ne: 0, sw: r, se: r }, ink);
+    if resp.is_pointer_button_down_on() {
+        ui.painter().rect_filled(rect, radius, theme::shade(0.25));
+    }
+    if let Some(playing) = active_state(ui, &c.target) {
+        equalizer(ui, Rect::from_center_size(rect.center() - vec2(0.0, px * 0.12), Vec2::splat(px * 0.3)), ui.input(|i| i.time), playing, Color32::WHITE);
+    }
+    let title = galley_wrapped(ui, &c.title, theme::semibold(12.5), Color32::WHITE, px - 14.0, 2);
+    ui.painter().galley(pos2(rect.left() + 7.0, rect.bottom() - 6.0 - title.size().y), title, Color32::WHITE);
+    right_click_menu(&resp).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| card_menu_contents(ui, c, liked, None, acts));
+    if resp.clicked() {
+        acts.push(Action::Open(c.target.clone()));
+    }
+}
+
 /// Whether the playlist `target` is kept downloaded (its menu's Keep downloaded).
 pub fn kept_downloaded(ui: &Ui, target: &Target) -> bool {
     let Target::Playlist(id) = target else { return false };
@@ -1605,8 +1638,16 @@ pub(super) fn menu_panel(ui: &Ui, rect: Rect, radius: f32, opacity: f32) {
     ui.painter().add(frame.paint(rect.shrink(frame.stroke.width)));
 }
 
+/// Frost goes behind the menu or dialog `id` where it was a frame ago, `rect`. Once that
+/// moves, one more frame, or the frost would stay behind.
+fn frost_follows(ctx: &egui::Context, id: egui::Id, rect: Rect) {
+    if ctx.data_mut(|d| std::mem::replace(d.get_temp_mut_or(id.with("frosted"), Rect::NOTHING), rect)) != rect {
+        ctx.request_repaint();
+    }
+}
+
 /// Frosts behind an open popup and lets it pop in, as the theme has it.
-fn popup_extras(ctx: &egui::Context, id: egui::Id, open: bool) {
+fn popup_extras(ctx: &egui::Context, id: egui::Id, open: bool, edge: i8) {
     let opened = id.with("opened");
     if !open {
         ctx.data_mut(|d| d.remove::<f64>(opened));
@@ -1631,7 +1672,7 @@ fn popup_extras(ctx: &egui::Context, id: egui::Id, open: bool) {
         }
         None => 1.0,
     };
-    let Some(rect) = ctx.memory(|m| m.area_rect(id)) else { return };
+    let Some(rect) = ctx.memory(|m| m.area_rect(id)).map(|r| r.shrink2(vec2(f32::from(edge), 0.0))) else { return };
     // Set every frame, so the zoom's last frame leaves the menu at full size.
     let c = rect.center().to_vec2();
     let layer = egui::LayerId::new(egui::Order::Foreground, id);
@@ -1641,6 +1682,7 @@ fn popup_extras(ctx: &egui::Context, id: egui::Id, open: bool) {
         // and zooms with it. A layer of its own fell under Settings' sheet once the menu had
         // been closed, and the sheet's rows showed sharp through the menu (#727).
         let radius = ctx.global_style().visuals.menu_corner_radius.nw as f32;
+        frost_follows(ctx, id, rect);
         crate::shader::frost(&ctx.layer_painter(layer), rect, crate::shader::Frost { look: glass, radius, opacity: 1.0, fade: 0.0 });
     }
 }
@@ -1655,6 +1697,7 @@ pub fn modal_extras(ctx: &egui::Context, id: egui::Id) {
         // under Settings' sheet once the dialog had been closed, and the sheet's rows showed
         // sharp through it (#727).
         let layer = egui::LayerId::new(egui::Order::Foreground, id);
+        frost_follows(ctx, id, rect);
         crate::shader::frost(&ctx.layer_painter(layer), rect, crate::shader::Frost { look: glass, radius: theme::menu_radius() as f32, opacity: 1.0, fade: 0.0 });
     }
     if look.dialog_bottom_line {
@@ -1666,14 +1709,14 @@ pub fn modal_extras(ctx: &egui::Context, id: egui::Id) {
 /// A button's menu, in the theme's look.
 pub fn menu_popup<'a>(resp: &Response) -> egui::Popup<'a> {
     let id = egui::Popup::default_response_id(resp);
-    popup_extras(&resp.ctx, id, egui::Popup::is_id_open(&resp.ctx, id));
+    popup_extras(&resp.ctx, id, egui::Popup::is_id_open(&resp.ctx, id), theme::MENU_EDGE);
     egui::Popup::menu(resp).frame(theme::menu_frame(&resp.ctx.global_style()))
 }
 
 /// [`menu_popup`] open while `open` is, for a dropdown inside another menu: egui keeps
 /// one menu open at a time, so opening this one the usual way would close that menu.
 pub fn menu_popup_bool<'a>(resp: &Response, open: &'a mut bool) -> egui::Popup<'a> {
-    popup_extras(&resp.ctx, egui::Popup::default_response_id(resp), *open);
+    popup_extras(&resp.ctx, egui::Popup::default_response_id(resp), *open, theme::MENU_EDGE);
     egui::Popup::menu(resp).open_bool(open).frame(theme::menu_frame(&resp.ctx.global_style()))
 }
 
@@ -1695,7 +1738,7 @@ pub fn right_click_menu<'a>(resp: &Response) -> egui::Popup<'a> {
 /// A right-click menu, in the theme's look.
 pub fn context_popup<'a>(resp: &Response) -> egui::Popup<'a> {
     let id = egui::Popup::default_response_id(resp);
-    popup_extras(&resp.ctx, id, egui::Popup::is_id_open(&resp.ctx, id));
+    popup_extras(&resp.ctx, id, egui::Popup::is_id_open(&resp.ctx, id), theme::MENU_EDGE);
     egui::Popup::context_menu(resp).frame(theme::menu_frame(&resp.ctx.global_style()))
 }
 
@@ -1769,7 +1812,7 @@ pub(super) fn show_submenu(ui: &mut Ui, response: &Response, contents: impl FnOn
     // The menu's own rows below this one keep the time it opened, so they don't slide in
     // again with the submenu's.
     let menu_opened = ui.ctx().data(|d| d.get_temp::<f64>(egui::Id::unique("menu-opened")));
-    popup_extras(ui.ctx(), id, submenu_open_id(ui, id));
+    popup_extras(ui.ctx(), id, submenu_open_id(ui, id), 0);
     // egui frames a submenu with the window's fill; the menu's frame differs from it only there.
     let config = MenuConfig::find(ui).style(|s: &mut egui::Style| {
         egui::containers::menu::menu_style(s);
@@ -2857,7 +2900,9 @@ pub fn track_row_with_artist_links(ui: &mut Ui, t: &Track, o: &RowOpts, video_id
     }
     // Not `hovered`: the queue's drag grip counts as dragged from the press, which would hide
     // the × before the click lands. The queue leaves it out once a drag has really started.
-    match o.queue_remove.filter(|_| pointer_on(&base)) {
+    // A phone's queue has a handle there (`row_drag::handle`), and Remove in the row's menu.
+    let phone_queue = crate::phone::on() && o.queue_remove.is_some();
+    match o.queue_remove.filter(|_| pointer_on(&base) && !phone_queue) {
         Some(i) => {
             let x = Rect::from_center_size(pos2(right - 14.0, cy), Vec2::splat(28.0));
             let xr = named(ui.interact(x, base.id.with("rm"), Sense::click()), crate::tr!("ui-remove-queue")).on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -2870,7 +2915,7 @@ pub fn track_row_with_artist_links(ui: &mut Ui, t: &Track, o: &RowOpts, video_id
             }
         }
         None => {
-            if let Some(d) = t.duration.filter(|_| dur_w > 0.0) {
+            if let Some(d) = t.duration.filter(|_| dur_w > 0.0 && !phone_queue) {
                 digits_at(ui, pos2(right, cy), &super::fmt_time(d), theme::regular(13.0), dim);
             }
         }

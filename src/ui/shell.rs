@@ -3558,7 +3558,7 @@ pub fn queue_list(app: &mut App, ui: &mut Ui, salt: &str) {
             if movable && !picking && !current {
                 row_drag::grip_entry(ui, drag, list, i, entry);
             }
-            let queue_remove = (!current && drag.is_none() && !picking).then_some(i);
+            let queue_remove = (!current && (drag.is_none() || crate::phone::on()) && !picking).then_some(i);
             // A jam's songs say who added them, and Smart shuffle's say so.
             let added = match entry.jam.as_ref().and_then(|j| j.by.as_deref()) {
                 Some(name) => Some(crate::tr!("player-added-by", name = name)),
@@ -3567,6 +3567,9 @@ pub fn queue_list(app: &mut App, ui: &mut Ui, salt: &str) {
             let remove = own_row(entry).map(widgets::PlaylistRemove::Queued);
             let o = widgets::RowOpts { current, added, remove, queue_remove, dur_w, selected: picking.then(|| queue_state.sel.rows.contains(&i)), hidden: queue_state.skips(&app.hiding, t), ..rows.opts(liked, t, None, false) };
             let resp = widgets::track_row(ui, t, &o, acts);
+            if crate::phone::on() && movable && queue_remove.is_some() {
+                row_drag::handle(ui, drag, list, i, entry, pos2(resp.rect.right() - 20.0, resp.rect.center().y));
+            }
             // Ctrl-click picks one, Shift-click a run of them, a plain one while picking
             // toggles, and with Double-click to play picks it alone: the playing row picks
             // like the rest.

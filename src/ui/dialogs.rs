@@ -1040,7 +1040,9 @@ fn song_info_dialog(ui: &mut Ui, track: &Track, credits: &SongCredits, audio: Op
         SongCredits::Failed => line(ui, crate::tr!("dialog-credits-failed"), theme::regular(14.0), theme::text_dim()),
         SongCredits::Loaded(credits) if credits.is_empty() => line(ui, crate::tr!("dialog-no-credits"), theme::regular(14.0), theme::text_dim()),
         SongCredits::Loaded(credits) => {
-            egui::ScrollArea::vertical().max_height(360.0).auto_shrink([false, true]).show(ui, |ui| {
+            // On a phone as many as the screen has room for.
+            let tall = if phone { (ui.ctx().content_rect().height() - 360.0).clamp(120.0, 420.0) } else { 360.0 };
+            egui::ScrollArea::vertical().max_height(tall).min_scrolled_height(if phone { tall } else { 64.0 }).auto_shrink([false, true]).show(ui, |ui| {
                 for (i, c) in credits.iter().enumerate() {
                     if i > 0 {
                         gap(ui, 14.0);

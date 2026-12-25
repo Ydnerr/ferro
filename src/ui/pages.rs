@@ -828,15 +828,35 @@ fn cards_shelf_buttons(ui: &mut Ui, liked: &HashSet<String>, acts: &mut Vec<Acti
 fn speed_dial_shelf(ui: &mut Ui, liked: &HashSet<String>, acts: &mut Vec<Action>, id: &str, title: &str, strap: Option<&str>, thumb: Option<&str>, cards: &[&Card], more_params: Option<&str>, widescreen: bool, hide: Option<&mut bool>) {
     let g = arrive::group(ui, id);
     let buttons = [HeaderButton::new(crate::tr!("nav-history")), HeaderButton::new(crate::tr!("player-more"))];
+    // A phone has room for one beside the title, and History in the library.
+    let skip = usize::from(crate::phone::narrow());
     let ((l, r), clicked) = arrive::item(ui, g, 0, 10.0, |ui| {
-        widgets::shelf_header_buttons(ui, title, strap, thumb, Some(shelf_arrows(ui, id, false)), &buttons, hide)
+        widgets::shelf_header_buttons(ui, title, strap, thumb, Some(shelf_arrows(ui, id, false)), &buttons[skip..], hide)
     });
-    match clicked {
+    match clicked.map(|i| i + skip) {
         Some(0) => acts.push(Action::Go(Page::Library(LibTab::History))),
         Some(1) => acts.push(Action::Go(Page::ListenAgain(more_params.map(str::to_owned)))),
         _ => {}
     }
     let nudge = r as i32 - l as i32;
+    if crate::phone::narrow() {
+        // Three by three, the next page's edge in sight.
+        let px = ((ui.available_width() - 3.0 * 6.0 - 14.0) / 3.0).floor();
+        let columns = dial_columns(cards);
+        h_scroll(ui, id, nudge, columns.len(), px, 6.0, |ui| {
+            ui.spacing_mut().item_spacing = Vec2::splat(6.0);
+            for column in &columns {
+                ui.vertical(|ui| {
+                    ui.set_width(px);
+                    for c in column {
+                        let is_liked = matches!(&c.target, Target::Song(t) if liked.contains(&t.id));
+                        widgets::dial_tile(ui, c, px, is_liked, acts);
+                    }
+                });
+            }
+        });
+        return;
+    }
     if !speed_dial_wide(cards, widescreen) {
         let rows = speed_dial_rows(cards.len(), widgets::shelf_visible(ui.available_width(), CARD, 18.0));
         h_scroll(ui, id, nudge, cards.len().div_ceil(rows), CARD, 18.0, |ui| {
@@ -876,6 +896,12 @@ fn speed_dial_shelf(ui: &mut Ui, liked: &HashSet<String>, acts: &mut Vec<Action>
             });
         }
     });
+}
+
+/// A phone's speed dial as columns: pages of three by three, each read across, then down.
+fn dial_columns<T: Copy>(cards: &[T]) -> Vec<Vec<T>> {
+    let column = |page: &[T], at: usize| page.iter().skip(at).step_by(3).copied().collect::<Vec<T>>();
+    cards.chunks(9).flat_map(|page| (0..3).map(|at| column(page, at)).collect::<Vec<_>>()).filter(|c| !c.is_empty()).collect()
 }
 
 /// The speed dial's rows: two, its columns of two cards (the last alone when the cards are
@@ -3157,7 +3183,7 @@ fn settings_search(app: &mut App, ui: &mut Ui) {
             app.settings_query.clear();
             edit.request_focus();
         }
-    } else if !edit.has_focus() {
+    } else if !edit.has_focus() && !crate::phone::on() {
         // `/` goes to the search box, as on the web.
         let key = Rect::from_center_size(pos2(rect.right() - 17.0, rect.center().y), vec2(18.0, 18.0));
         ui.painter().rect_stroke(key, theme::corner(4.0), egui::Stroke::new(1.0, theme::glass(0.16)), egui::StrokeKind::Inside);
@@ -3694,20 +3720,23 @@ fn settings_sound(app: &mut App, ui: &mut Ui) {
             }
         });
         divider(ui);
-        setting_row(ui, tr!("settings-volume-step"), Some(tr!("settings-volume-step-desc")), |ui| {
-            let pct = |s: u32| format!("{s}%");
-            let btn = dropdown_button(ui, &pct(app.volume_step), 120.0, tr!("settings-volume-step"));
-            widgets::menu_popup(&btn).show(|ui| {
-                widgets::menu_body(ui, 120.0);
-                for step in super::volume_wheel::STEPS {
-                    if option_row(ui, &pct(step), step == app.volume_step).clicked() {
-                        app.volume_step = step;
-                        ui.close();
+        // A wheel's and the volume keys', which a phone turns up and down itself.
+        if !crate::phone::on() {
+            setting_row(ui, tr!("settings-volume-step"), Some(tr!("settings-volume-step-desc")), |ui| {
+                let pct = |s: u32| format!("{s}%");
+                let btn = dropdown_button(ui, &pct(app.volume_step), 120.0, tr!("settings-volume-step"));
+                widgets::menu_popup(&btn).show(|ui| {
+                    widgets::menu_body(ui, 120.0);
+                    for step in super::volume_wheel::STEPS {
+                        if option_row(ui, &pct(step), step == app.volume_step).clicked() {
+                            app.volume_step = step;
+                            ui.close();
+                        }
                     }
-                }
+                });
             });
-        });
-        divider(ui);
+            divider(ui);
+        }
         setting_row(ui, tr!("settings-fade-when-pausing"), Some(tr!("settings-fade-when-pausing-desc")), |ui| {
             if toggle(ui, &mut app.pause_fade, tr!("settings-fade-when-pausing")).changed() {
                 app.audio.set_pause_fade(app.pause_fade);
@@ -7138,6 +7167,12 @@ mod speed_dial_tests {
 
     /// Two rows while their columns reach the page's edge, so the shelf pages by as many
     /// cards as two rows show.
+    #[test]
+    fn a_phones_pages_read_across() {
+        let cards: Vec<usize> = (0..11).collect();
+        assert_eq!(super::dial_columns(&cards), [vec![0, 3, 6], vec![1, 4, 7], vec![2, 5, 8], vec![9], vec![10]]);
+    }
+
     #[test]
     fn two_rows_where_their_columns_fill_the_page() {
         // The account's shelf has 17 cards: nine columns, the last holding one.

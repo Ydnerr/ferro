@@ -130,8 +130,11 @@ pub fn menu_fill_alpha(alpha: f32) -> Color32 {
 
 /// What popups and menus are drawn on.
 pub fn menu_frame(style: &egui::Style) -> egui::Frame {
-    egui::Frame::popup(style).fill(menu_fill())
+    egui::Frame::popup(style).fill(menu_fill()).outer_margin(egui::Margin::symmetric(MENU_EDGE, 0))
 }
+
+/// Room at a menu's sides, which keeps it off the edges of a phone's screen.
+pub const MENU_EDGE: i8 = if cfg!(target_os = "android") { 8 } else { 0 };
 
 /// Dialogs and cards that float over the page.
 pub fn surface_fill() -> Color32 {
