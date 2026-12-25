@@ -42,10 +42,11 @@ with the same key, or Android wants the old app removed first, with its data. Ke
 dependencies and version in line with the one at the root, and run `cargo metadata` in
 `android/native` for its `Cargo.lock`.
 
-The workflow [apk.yml](../.github/workflows/apk.yml) builds it on every push. It signs with the
-repository's secrets `KEYSTORE` (the file in base64) and `KEYSTORE_PASSWORD`, or else with a
-key it keeps for tests. Publishing a release on GitHub builds it too, only with those secrets,
-and puts the APK on the release.
+The workflow [apk.yml](../.github/workflows/apk.yml) builds it on every push. A job of
+its own then signs with the repository's secrets `KEYSTORE` (the file in base64) and
+`KEYSTORE_PASSWORD`, which no package's code gets to see. Without them the APK keeps the key for
+tests. Publishing a release on GitHub builds it too, only with those secrets, and puts the APK on
+the release.
 [Another](https://github.com/Ydnerr/pmos-build/blob/aeri-android/.github/workflows/aeri-android.yml)
 tries it in an emulator: songs with the screen off and in doze, a phone call, headset buttons,
 Back, turning it, and what a frame costs.

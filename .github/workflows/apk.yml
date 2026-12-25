@@ -16,6 +16,7 @@ env:
   NDK: 27.2.12479018
 
 jobs:
+  # Hundreds of packages run their own code in here, so the release key isn't here: a test key signs.
   apk:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -27,30 +28,47 @@ jobs:
         with: {targets: aarch64-linux-android}
       - uses: Swatinem/rust-cache@v2
         with: {workspaces: android/native, cache-on-failure: true}
-      # Signs test builds, as long as the KEYSTORE and KEYSTORE_PASSWORD secrets aren't set.
       - uses: actions/cache@v4
         with: {path: android/build/debug.jks, key: debug-key}
       - name: Build
         env:
           PROFILE: release
           VERSION_CODE: ${{ github.run_number }}
-          SECRET: ${{ secrets.KEYSTORE }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          if [ -n "$TAG" ] && [ -z "$SECRET" ]; then echo "::error::A release needs the KEYSTORE and KEYSTORE_PASSWORD secrets."; exit 1; fi
-          if [ -n "$SECRET" ]; then export KEYSTORE="$RUNNER_TEMP/key.jks"; base64 -d <<< "$SECRET" > "$KEYSTORE"; fi
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;$NDK" > /dev/null
           sudo apt-get update -q && sudo apt-get install -yq libclang-dev > /dev/null
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK"
           android/native/build.sh aarch64
           mkdir apk && cp android/build/native/Aeri-Native.apk "apk/ferro-android-arm64-${TAG:-${GITHUB_SHA::7}}.apk"
       - uses: actions/upload-artifact@v4
+        with: {name: test-key, path: apk, if-no-files-found: error, retention-days: 1}
+
+  # Only GitHub's own tools see the key. Without the secrets (a fork's), the test key's stays.
+  sign:
+    needs: apk
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: test-key, path: apk}
+      - name: Sign
+        env:
+          SECRET: ${{ secrets.KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [ -z "$SECRET" ]; then [ -z "$TAG" ] && exit; echo "::error::A release needs the KEYSTORE and KEYSTORE_PASSWORD secrets."; exit 1; fi
+          base64 -d <<< "$SECRET" > "$RUNNER_TEMP/key.jks"
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" sign --ks "$RUNNER_TEMP/key.jks" --ks-pass env:KEYSTORE_PASSWORD --v4-signing-enabled false apk/*.apk
+          # README.md's. With any other, no phone that has Ferro takes the update.
+          "$apksigner" verify --print-certs apk/*.apk | grep "SHA-256 digest: 6c8c37f0cfdec87adc19c29b382004d9021831abcd53985fe93ebe999289a239"
+      - uses: actions/upload-artifact@v4
         with: {name: ferro-android, path: apk, if-no-files-found: error}
 
   release:
     if: github.event_name == 'release'
-    needs: apk
+    needs: sign
     runs-on: ubuntu-24.04
     permissions:
       contents: write
