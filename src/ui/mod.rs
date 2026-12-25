@@ -3269,7 +3269,7 @@ impl eframe::App for App {
             }
             // After Up next, so a full-height drawer reaches the window's bottom beside the
             // floating player bar instead of stopping above it (#1217).
-            if beside_bar {
+            if let Some(side) = side.filter(|_| beside_bar) {
                 let [x, y] = look.chrome.bar_margin;
                 let r = egui::Panel::bottom("player").resizable(false)
                     .exact_size(self.bar_height())
@@ -3278,9 +3278,9 @@ impl eframe::App for App {
                     .show(ui, |ui| ui.max_rect())
                     .inner;
                 // Now playing covers the sidebar: as it opens, the bar goes where it is without one.
-                let slot = r.with_min_x(r.left() - side.response.rect.width());
+                let slot = r.with_min_x(r.left() - side.width());
                 floating_slot = Some(shell::floating_rect_beside(look, slot, r.left()).lerp_towards(&shell::floating_rect(look, slot), np));
-                side_foot = Some(side.response.rect.with_min_y(screen.bottom() - self.bar_height()));
+                side_foot = Some(side.with_min_y(screen.bottom() - self.bar_height()));
             }
             let sheet = app_style.sheet.map_or((Color32::TRANSPARENT, 0), |[a, r]| (theme::glass(a), r as u8));
             let _content = egui::CentralPanel::default()

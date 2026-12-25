@@ -2609,10 +2609,9 @@ impl SettingsTab {
         ]
     }
 
-    /// Whether it's of any use here. A phone has no keyboard for shortcuts, one window only,
-    /// no taskbar to show the app's icon in, and no Discord running beside the app.
+    /// Whether it's of any use here. A phone has no keyboard for shortcuts and one window only.
     fn here(self) -> bool {
-        !crate::phone::on() || !matches!(self, Self::Mini | Self::AppIcon | Self::Discord | Self::Shortcuts)
+        !crate::phone::on() || !matches!(self, Self::Mini | Self::Shortcuts)
     }
 
     pub(super) fn label(self) -> &'static str {
@@ -3031,13 +3030,19 @@ fn settings_tab(app: &mut App, ui: &mut Ui, tab: SettingsTab) {
         SettingsTab::Themes => settings_themes(app, ui),
         SettingsTab::Appearance => {
             settings_appearance(app, ui);
-            settings_app_icon(app, ui);
+            // A phone has no taskbar to show it in.
+            if !crate::phone::on() {
+                settings_app_icon(app, ui);
+            }
         }
         SettingsTab::Mini => settings_mini(app, ui),
         SettingsTab::Account => settings_account(app, ui),
         SettingsTab::Connections => {
             settings_connections(app, ui);
-            super::presence::settings(app, ui);
+            // Nor Discord running beside the app.
+            if !crate::phone::on() {
+                super::presence::settings(app, ui);
+            }
             super::transfer::settings_section(app, ui);
         }
         SettingsTab::General => {
