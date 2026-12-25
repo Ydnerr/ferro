@@ -215,6 +215,8 @@ pub struct EqParams {
     gains: [AtomicU32; 10],
     /// Turn everything down by the curve's highest boost.
     no_clip: AtomicBool,
+    /// Instead of that: boosts are heard in full, and the limiter after it holds the peaks back.
+    pub limits: AtomicBool,
     /// How long to take getting there, in ms: 0 is as quick as goes unheard.
     over: AtomicU32,
     /// Bumped after the rest is written, for the device's thread to notice.
@@ -423,6 +425,10 @@ impl Eq {
                 self.state.iter_mut().for_each(|c| *c = [[0.0; 2]; 10]);
             }
         }
+    }
+
+    pub fn limits(&self) -> bool {
+        self.params.limits.load(Ordering::Relaxed)
     }
 
     /// One sample for `channel` (samples come interleaved, channel 0 first).

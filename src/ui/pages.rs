@@ -6036,7 +6036,8 @@ fn settings_equalizer(app: &mut App, ui: &mut Ui) {
                 }
             }
             divider(ui);
-            setting_row(ui, tr!("settings-prevent-clipping"), Some(tr!("settings-prevent-clipping-desc")), |ui| {
+            let desc = if crate::phone::on() { tr!("settings-prevent-clipping-phone") } else { tr!("settings-prevent-clipping-desc") };
+            setting_row(ui, tr!("settings-prevent-clipping"), Some(desc), |ui| {
                 if toggle(ui, &mut app.eq_no_clip, tr!("settings-prevent-clipping")).changed() {
                     app.set_eq();
                 }

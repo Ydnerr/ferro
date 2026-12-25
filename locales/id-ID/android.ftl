@@ -14,6 +14,7 @@ settings-quality-desc = Tinggi 256 kbps kalau akunnya YouTube Premium, selain it
 settings-quality-low = Rendah
 settings-quality-normal = Normal
 settings-quality-high = Tinggi
+settings-prevent-clipping-phone = Menahan puncak suara yang dikuatkan equalizer, supaya lagu yang keras tidak pecah. Volume lainnya tetap.
 settings-made-by = Pembuat
 settings-made-by-desc = { $app } dibuat Ydnerr, versi ubahan dari { $original } karya grapedjuice dan para kontributornya. Bagian Android-nya berawal dari port jekooo2814.
 settings-license = Lisensi

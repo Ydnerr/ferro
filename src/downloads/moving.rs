@@ -505,7 +505,14 @@ fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
         .map_err(|e| io::Error::from_raw_os_error(e.code().0 & 0xffff))
 }
 
-#[cfg(unix)]
+/// Android's shared storage has neither a rename that refuses nor second names for a file, and
+/// nothing but the app writes in its folder there.
+#[cfg(target_os = "android")]
+fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
+    if missing(to) { std::fs::rename(from, to) } else { Err(io::ErrorKind::AlreadyExists.into()) }
+}
+
+#[cfg(all(unix, not(target_os = "android")))]
 fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
     use std::os::unix::ffi::OsStrExt;
     let path = |p: &Path| std::ffi::CString::new(p.as_os_str().as_bytes()).map_err(io::Error::from);
@@ -529,7 +536,7 @@ fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
 /// `rename_new` on a file system that can't promise it: a second name for the file, which is
 /// refused if it's taken, then the first gone. A folder can't have two, so that's refused, and
 /// its files go one by one. So is a file where the file system has no links: it stays.
-#[cfg(any(unix, test))]
+#[cfg(any(all(unix, not(target_os = "android")), test))]
 fn relink(from: &Path, to: &Path) -> io::Result<()> {
     if std::fs::symlink_metadata(from)?.is_dir() {
         return Err(io::ErrorKind::Unsupported.into());

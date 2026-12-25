@@ -819,7 +819,11 @@ impl AudioHandle {
     /// curve's highest boost, leaving room for it in loud songs. `over` is how long to take
     /// (ms), for a song fading in with another equalizer; 0 is as quick as goes unheard.
     pub fn set_eq(&self, on: bool, gains: &eq::Gains, no_clip: bool, over: u32) {
-        self.status.eq.set_over(on, gains, no_clip, over);
+        // Turned down, nothing is louder than without it and the rest is quieter: on a phone, it
+        // sounded like an equalizer that does little.
+        let phone = crate::phone::on();
+        self.status.eq.limits.store(phone && on && no_clip, Ordering::Relaxed);
+        self.status.eq.set_over(on, gains, no_clip && !phone, over);
     }
 
     /// Takes effect at once, gliding there.
@@ -2027,6 +2031,9 @@ impl Iterator for Bridge {
         if channel == 0 {
             for (c, s) in self.frame.iter_mut().enumerate() {
                 *s = self.eq.process(self.inner.as_mut().and_then(Iterator::next).unwrap_or(0.0), c);
+            }
+            if self.eq.limits() {
+                self.limiter.boost();
             }
             // The room adds to the music's peaks.
             if self.reverb.process(&mut self.frame) {
@@ -3914,6 +3921,23 @@ mod tests {
         assert!(bridge.take(samples.len()).map(f32::to_bits).eq(want.map(f32::to_bits)));
         // Given back once dropped.
         assert!(slot.lock().unwrap().is_some());
+    }
+
+    #[test]
+    fn a_phones_boosts_are_heard_in_full_and_dont_clip() {
+        let (two, rate) = (std::num::NonZero::new(2).unwrap(), std::num::NonZero::new(48_000).unwrap());
+        let status = AudioStatus::default();
+        status.eq.limits.store(true, Ordering::Relaxed);
+        status.eq.set(true, &eq::PRESETS[1].1, false);
+        let peak = |level: f32| {
+            let (mixer, source) = rodio::mixer::mixer(two, rate);
+            let tone: Vec<f32> = (0..96_000).map(|k| ((k / 2) as f32 * std::f32::consts::TAU * 62.5 / 48_000.0).sin() * level).collect();
+            mixer.add(rodio::buffer::SamplesBuffer::new(two, rate, tone));
+            Bridge::new(source, Arc::new(std::sync::Mutex::new(None)), &status, true).take(96_000).skip(48_000).fold(0f32, |m, s| m.max(s.abs()))
+        };
+        // Bass boost: 5 dB more at 62.5 Hz.
+        assert!((peak(0.1) / 0.1 - 1.78).abs() < 0.1, "{}", peak(0.1));
+        assert!(peak(0.9) < 0.95, "{}", peak(0.9));
     }
 
     #[test]

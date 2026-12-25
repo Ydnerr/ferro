@@ -15,6 +15,7 @@ settings-quality-desc = High is 256 kbps with YouTube Premium, else the same as 
 settings-quality-low = Low
 settings-quality-normal = Normal
 settings-quality-high = High
+settings-prevent-clipping-phone = Hold back the peaks of what the bands boost, so loud songs don't crackle. The rest stays as loud as it was.
 settings-made-by = Made by
 settings-made-by-desc = { $app } is Ydnerr's changed version of { $original }, which is made by grapedjuice and contributors. The Android part began as jekooo2814's port.
 settings-license = License
