@@ -382,14 +382,15 @@ fn body(app: &mut App, ui: &mut Ui, now: f64) {
     // A song standing in for a liked video is that video's too, as a music video is.
     let songs_only = app.play_songs && !app.show_video && app.video_pref.is_none() && track.stands_for.is_none();
     // Looked up only where the switch could show because of it, as before.
-    let song_video_found = look.now_playing.show_video_switch
+    let has_switch = look.now_playing.show_video_switch && !crate::phone::on();
+    let song_video_found = has_switch
         && !app.jam.active()
         && !track.has_video()
         && !songs_only
         && app.video_choice().is_none()
         && app.playing_as().is_none()
         && app.song_video().is_some();
-    let switch = look.now_playing.show_video_switch
+    let switch = has_switch
         && super::playback::shows_video_switch(songs_only, app.video_choice(), track.has_video(), app.playing_as().is_some(), song_video_found, app.jam.active());
     // Keep the switch in place. Only give up its space while the sliding controls cover it.
     let switch_at = switch.then(|| song_video_switch_at(app, ui, header).0);

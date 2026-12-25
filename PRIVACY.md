@@ -13,7 +13,6 @@ Only when you turn it on, connect it or use it:
 - **NetEase Cloud Music** (`music.163.com`), once you turn it on as a source of lyrics, receives the title and artist of the songs you play.
 - **SponsorBlock** (`sponsor.ajay.app`), once you turn it on, receives the first four characters of a hash of the video's ID, to find the parts of music videos that aren't music. It never sees which video is playing.
 - **Translation and romanization of lyrics**: Unison and Google Translate (`translate.googleapis.com`, `clients5.google.com`) receive the lines of the lyrics.
-- **Animated covers** come from Apple Music (`music.apple.com`), which is asked for the songs you play.
 - **ListenBrainz** (`api.listenbrainz.org`, or the server you enter), once you connect your account, receives the songs you play (title, artist, album, length, YouTube Music link and when).
 - **Spotify** (`spotify.com`), when you use **Transfer from Spotify**, to read the playlists you pick. The transfer also downloads a public file it needs from `code.thetadev.de`.
 - **Music links you paste** from Spotify (`open.spotify.com`, `spotify.link`), Apple Music (`itunes.apple.com`), Shazam (`amp.shazam.com`) or TikTok (`www.tiktok.com`, `vm.tiktok.com`, `vt.tiktok.com`): that service is asked for the song, album or video in the link, by its ID. A Shazam or TikTok link's song can also be looked up on Apple Music, or a TikTok link's on Spotify. The title and artist are then searched for on YouTube Music.

@@ -1438,7 +1438,9 @@ impl App {
         backend.set_locale(locale);
         let show_podcasts = get("podcasts").is_some_and(|v| v == "1");
         let show_comments = get("comments").is_some_and(|v| v == "1");
-        let home_videos = get("home_videos").is_some_and(|v| v == "1");
+        // Music videos and covers that move aren't for a phone, which only plays the sound.
+        let videos = !crate::phone::on();
+        let home_videos = videos && get("home_videos").is_some_and(|v| v == "1");
         crate::ytm::set_podcasts(show_podcasts);
         // Load 1, which Home waits for (`home_load`).
         backend.request_load(Req::Home(None, home_videos), 1);
@@ -1624,8 +1626,8 @@ impl App {
             backup_prompt: BackupPrompt::default(),
             reveal_backup_setting: false,
             backup_setting_highlight_until: 0.0,
-            play_songs: get("play_songs").is_none_or(|v| v == "1"),
-            show_video: dev_var("YTM_VIDEO").is_some() || get("show_video").is_some_and(|v| v == "1"),
+            play_songs: !videos || get("play_songs").is_none_or(|v| v == "1"),
+            show_video: videos && (dev_var("YTM_VIDEO").is_some() || get("show_video").is_some_and(|v| v == "1")),
             video_quality: get("video_quality").and_then(|v| v.parse().ok()).filter(|h| VIDEO_QUALITIES.contains(h)).unwrap_or(720),
             video: None,
             video_frame: None,
@@ -1634,7 +1636,7 @@ impl App {
             video_content_at: 0.0,
             ambient_light: get("ambient_light").is_none_or(|v| v == "1"),
             glow: None,
-            animated_covers: std::env::var_os("YTM_CANVAS").is_some() || get("animated_covers").is_some_and(|v| v == "1"),
+            animated_covers: videos && (std::env::var_os("YTM_CANVAS").is_some() || get("animated_covers").is_some_and(|v| v == "1")),
             cover_clip: None,
             album_asked: None,
             clip_art: None,

@@ -2638,9 +2638,10 @@ impl SettingsTab {
         ]
     }
 
-    /// Whether it's of any use here. A phone has no keyboard for shortcuts and one window only.
+    /// Whether it's of any use here. A phone has no keyboard for shortcuts, one window only, and
+    /// plays music videos' sound: what's left of their settings is with the content's.
     fn here(self) -> bool {
-        !crate::phone::on() || !matches!(self, Self::Mini | Self::Shortcuts)
+        !crate::phone::on() || !matches!(self, Self::Mini | Self::Shortcuts | Self::Videos)
     }
 
     pub(super) fn label(self) -> &'static str {
@@ -3665,6 +3666,19 @@ fn settings_content(app: &mut App, ui: &mut Ui) {
                 }
             });
         });
+        // What a phone has of Settings › Music videos.
+        if crate::phone::on() {
+            divider(ui);
+            setting_row(ui, tr!("settings-hide-videos-in-search"), Some(tr!("settings-hide-videos-in-search-desc")), |ui| {
+                toggle(ui, &mut app.hide_search_videos, tr!("settings-hide-videos-in-search"));
+            });
+            divider(ui);
+            setting_row(ui, tr!("settings-skip-non-music-parts"), Some(tr!("settings-skip-non-music-parts-desc")), |ui| {
+                if toggle(ui, &mut app.sponsorblock, tr!("settings-skip-non-music-parts")).changed() {
+                    app.request_segments();
+                }
+            });
+        }
     });
     settings_hidden(app, ui);
     settings_section(ui, tr!("settings-song-ratings"), None, None, |ui| {

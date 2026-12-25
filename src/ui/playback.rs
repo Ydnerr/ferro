@@ -787,7 +787,8 @@ impl App {
     /// The video on show, when one is: the music video playing, or the one picked on a
     /// song's switch. Lyrics are timed to the song, so they don't go with it.
     pub(super) fn shown_video(&self) -> Option<&Track> {
-        let t = self.playing_track().filter(|t| t.has_video() && !self.jam.active())?;
+        // A phone plays only the sound.
+        let t = self.playing_track().filter(|t| t.has_video() && !self.jam.active() && !crate::phone::on())?;
         (self.video_on() || self.playing_as().is_some()).then_some(t)
     }
 
