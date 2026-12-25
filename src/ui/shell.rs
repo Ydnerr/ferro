@@ -1689,7 +1689,7 @@ pub fn suggestions(app: &mut App, ctx: &egui::Context) {
                                 icon_at(ui, x.center(), icon::TRASH_2, 15.0, theme::lerp_color(theme::text_dim(), theme::text(), xh));
                                 // On the press, and one per press: the next row's button slides
                                 // under the held pointer.
-                                if pick(&xr) && !app.forget_held {
+                                if pick(&xr) && (crate::phone::on() || !app.forget_held) {
                                     app.forget_held = true;
                                     // One still folding away is done.
                                     if let Some((t, _)) = app.forgetting.take() {
@@ -1705,7 +1705,7 @@ pub fn suggestions(app: &mut App, ctx: &egui::Context) {
                             }
                             if pick(&resp) {
                                 app.suggestions = Default::default();
-                                app.search_focused = false;
+                                (app.search_focused, app.search_refocus) = (false, false);
                                 app.actions.push(Action::Go(Page::Search(term)));
                                 picked = true;
                                 break;
@@ -1775,15 +1775,17 @@ fn link_row(ui: &mut Ui, app: &mut App, link: Link) {
         }
     };
     if pick(&resp) {
-        app.search_focused = false;
+        (app.search_focused, app.search_refocus) = (false, false);
         app.actions.push(Action::OpenLink(link, ui.input(|i| i.modifiers.shift)));
     }
 }
 
 /// Whether a row of the dropdown is picked: on the main button's press, not its click, as the
 /// text box loses its focus (hiding this) on the release first. A right-click picks nothing.
+/// On a phone it's the click: a finger that comes down may be about to scroll the list, which
+/// holds on to the focus till it lifts.
 fn pick(resp: &egui::Response) -> bool {
-    resp.clicked() || (resp.is_pointer_button_down_on() && resp.ctx.input(|i| i.pointer.primary_down()))
+    resp.clicked() || (!crate::phone::on() && resp.is_pointer_button_down_on() && resp.ctx.input(|i| i.pointer.primary_down()))
 }
 
 /// A row of the dropdown: a card's art and title, with `line` under it.
@@ -1827,7 +1829,7 @@ fn suggested_hits(ui: &mut Ui, app: &mut App, follow: Option<usize>) {
         }
         if pick(&resp) {
             app.suggestions = Default::default();
-            app.search_focused = false;
+            (app.search_focused, app.search_refocus) = (false, false);
             app.actions.push(Action::Open(c.target));
             break;
         }
