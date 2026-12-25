@@ -76,7 +76,7 @@ frames() {
 # Light mode, and what an update shows first: What's new, from Ferro's own releases.
 light() {
   a am force-stop $P; a "run-as $P cat files/app.ron" > app.ron; sed -i 's/"appearance": *"[a-z]*"/"appearance":"light"/' app.ron; put app.ron app.ron
-  open; sleep 15; bars; shot light; tap 150 $((tab - 60)) 5; shot light-player; back; tap 315 $tab; shot light-settings
+  open; sleep 15; bars; shot light; tap 150 $((tab - 60)) 5; shot light-player; tap 324 $((bottom - 241)) 1; shot heart-signed-out; back; tap 315 $tab; shot light-settings
   a am force-stop $P; sed -E 's/("appearance": *)"[a-z]*"/\1"dark"/; s/("last_version": *)"[^"]*"/\1"0.4.9"/' app.ron > new.ron; put new.ron app.ron
   open; sleep 12; shot whats-new; tap 208 $((tab - 173))
 }

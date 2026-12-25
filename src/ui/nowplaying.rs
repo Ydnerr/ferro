@@ -1631,7 +1631,12 @@ fn cover_column(app: &mut App, ui: &mut Ui, col: Rect, track: &crate::model::Tra
         // the title keeps some of its own.
         let pw = quality_badge_width(app, ui, track).map_or(0.0, |pw| pw + 6.0);
         let pw = if w > pw + 80.0 { pw } else { 0.0 };
-        let w = w - pw;
+        // A phone has a heart at its end. A centered title keeps as much free before it.
+        let heart = if !crate::phone::narrow() { 0.0 } else if np.title_align == crate::preset::Align::Center { 88.0 } else { 44.0 };
+        let w = w - pw - heart;
+        if heart > 0.0 {
+            phone_heart(app, ui, pos2(art.right() - pad - 13.0, title_y + (title_px * 1.4 + artist_px * 1.3) / 2.0));
+        }
         // A card around the block, joined to the cover.
         if let Some(card) = title_card {
             let box_h = title_px * 1.4 + artist_px * 1.5 + (pad * 2.0).max(22.0);
@@ -1705,6 +1710,23 @@ fn cover_column(app: &mut App, ui: &mut Ui, col: Rect, track: &crate::model::Tra
                 ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(if wait > 0.0 { wait } else { 0.033 }));
             }
         }
+    }
+}
+
+/// Likes what plays, or held, no longer: on a phone, without the menu.
+fn phone_heart(app: &mut App, ui: &Ui, at: egui::Pos2) {
+    let (liked, accent) = (app.heard_liked(), app.accent_color());
+    let resp = ui.interact(Rect::from_center_size(at, Vec2::splat(44.0)), ui.scope_id().with(("phone-heart", app.generation)), Sense::click());
+    let resp = named(resp, if liked { crate::tr!("ui-unlike") } else { crate::tr!("ui-like") });
+    let gesture = super::ratings::like_gesture(ui, &resp, (), liked, None);
+    let on = theme::anim_bool(ui.ctx(), "phone-heart-on", liked, 0.3);
+    let size = 25.0 * (1.0 + 0.25 * (on * std::f32::consts::PI).sin());
+    super::ratings::unlike_heart(ui, at, size, on, theme::lerp_color(theme::text(), accent, on), accent, gesture.progress);
+    if gesture.hint {
+        super::ratings::unlike_hint(ui, &resp);
+    }
+    if gesture.activate && let Some(action) = app.heard_like_action(!liked) {
+        app.actions.push(action);
     }
 }
 
