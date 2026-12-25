@@ -3568,7 +3568,7 @@ pub fn queue_list(app: &mut App, ui: &mut Ui, salt: &str) {
             let o = widgets::RowOpts { current, added, remove, queue_remove, dur_w, selected: picking.then(|| queue_state.sel.rows.contains(&i)), hidden: queue_state.skips(&app.hiding, t), ..rows.opts(liked, t, None, false) };
             let resp = widgets::track_row(ui, t, &o, acts);
             if crate::phone::on() && movable && queue_remove.is_some() {
-                row_drag::handle(ui, drag, list, i, entry, pos2(resp.rect.right() - 20.0, resp.rect.center().y));
+                row_drag::handle(ui, drag, list, i, t, entry.jam_id(), pos2(resp.rect.right() - 20.0, resp.rect.center().y));
             }
             // Ctrl-click picks one, Shift-click a run of them, a plain one while picking
             // toggles, and with Double-click to play picks it alone: the playing row picks

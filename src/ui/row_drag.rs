@@ -84,10 +84,10 @@ pub fn grip_entry(ui: &mut Ui, drag: &mut Option<RowDrag>, list: Id, i: usize, e
 
 /// A finger's grip on row `i` of `list`, as its drags on the row itself scroll: two lines at
 /// `at`. Call after building the row, which it's on top of.
-pub fn handle(ui: &Ui, drag: &mut Option<RowDrag>, list: Id, i: usize, entry: &Entry, at: Pos2) {
+pub fn handle(ui: &Ui, drag: &mut Option<RowDrag>, list: Id, i: usize, t: &Track, entry: Option<&str>, at: Pos2) {
     let grip = ui.interact(Rect::from_center_size(at, vec2(44.0, row_height(ui))), list.with(("handle", i)), Sense::DRAG);
     if grip.drag_started() {
-        *drag = Some(RowDrag { list, from: i, track: entry.track.clone(), entry: entry.jam_id().map(str::to_owned), seen: ui.ctx().cumulative_frame_nr() });
+        *drag = Some(RowDrag { list, from: i, track: t.clone(), entry: entry.map(str::to_owned), seen: ui.ctx().cumulative_frame_nr() });
     }
     for dy in [-3.0, 3.0] {
         ui.painter().hline(at.x - 8.0..=at.x + 8.0, at.y + dy, egui::Stroke::new(1.8, theme::text_dim()));
@@ -146,7 +146,8 @@ pub fn note_pointer(ctx: &egui::Context, events: &[egui::Event]) {
 /// land, scrolls near the edges, and ends it when let go.
 pub fn feedback(ui: &mut Ui, drag: &mut Option<RowDrag>, list: Id, rows: Rows) -> Option<Dropped> {
     let (from, id) = keep(ui, drag, list)?;
-    let (pos, down, dt) = ui.input(|i| (i.pointer.latest_pos(), i.pointer.primary_down(), i.stable_dt));
+    // A finger lifted is nowhere at once: where it was then.
+    let (pos, down, dt) = ui.input(|i| (i.pointer.latest_pos().or(i.pointer.interact_pos()), i.pointer.primary_down(), i.stable_dt));
     let clip = ui.clip_rect();
     let h = row_height(ui);
     let width = ui.max_rect().x_range();
@@ -313,7 +314,7 @@ fn edge_speed(y: f32, top: f32, bottom: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::{SCROLL_EDGE, SCROLL_SPEED, edge_speed, gap_at};
-    use super::{Dropped, Over, RowDrag, Rows, carry, feedback, grip, note_pointer, receive, target};
+    use super::{Dropped, Over, RowDrag, Rows, carry, feedback, grip, handle, note_pointer, receive, target};
     use crate::model::Track;
     use crate::ui::widgets::{RowOpts, row_height, track_row, visible_rows};
     use egui::{Event, Modifiers, PointerButton, Pos2, Rect, RawInput, pos2, vec2};
@@ -350,13 +351,15 @@ mod tests {
         /// queue is, with 5 rows of its own; and what landed in it, at which gap.
         inbox: Option<Rect>,
         received: Vec<(usize, String)>,
+        /// How far right a phone's handles are, for a list that has them.
+        handles: Option<f32>,
     }
 
     impl List {
         fn new(n: usize) -> Self {
             let ctx = egui::Context::default();
             crate::theme::install_fonts(&ctx, "", &[]);
-            let mut list = Self { ctx, songs: (0..n).map(song).collect(), drag: None, lowest: 0, shown: true, time: 0.0, at: Pos2::ZERO, top: 0.0, row: 0.0, offset: 0.0, clicked: vec![], dropped: vec![], reorder: true, target: None, held: false, landed: vec![], inbox: None, received: vec![] };
+            let mut list = Self { ctx, songs: (0..n).map(song).collect(), drag: None, lowest: 0, shown: true, time: 0.0, at: Pos2::ZERO, top: 0.0, row: 0.0, offset: 0.0, clicked: vec![], dropped: vec![], reorder: true, target: None, held: false, landed: vec![], inbox: None, received: vec![], handles: None };
             list.frame(vec![]);
             list.frame(vec![]);
             list
@@ -396,11 +399,15 @@ mod tests {
                     self.top = top;
                     self.row = row_height(ui);
                     let mut acts = Vec::new();
-                    let (songs, drag, clicked) = (&self.songs, &mut self.drag, &mut self.clicked);
+                    let (songs, drag, clicked, handles) = (&self.songs, &mut self.drag, &mut self.clicked, self.handles);
                     visible_rows(ui, songs.len(), |ui, i| {
                         grip(ui, drag, id, i, &songs[i]);
                         let o = RowOpts { number: None, show_album: false, plays_col: false, dur_w: 52.0, current: false, playing: false, accent: egui::Color32::RED, time: 0.0, liked: false, added: None, pick: false, selected: None, remove: None, queue_remove: None, album_artists: false, replays: false, hidden: false, artist_col: false };
-                        if track_row(ui, &songs[i], &o, &mut acts).clicked() {
+                        let row = track_row(ui, &songs[i], &o, &mut acts);
+                        if let Some(x) = handles {
+                            handle(ui, drag, id, i, &songs[i], None, pos2(x, row.rect.center().y));
+                        }
+                        if row.clicked() {
                             clicked.push(i);
                         }
                     });
@@ -792,6 +799,25 @@ mod tests {
         l.swipe_up(5, 190.0);
         // At least as far as the finger went: let go, it coasts on a little.
         assert!(l.offset >= 189.0, "{}", l.offset);
+        assert!(l.drag.is_none() && l.clicked.is_empty());
+    }
+
+    /// By its handle a finger moves a song, which lands where it lifts. The list stays put.
+    #[test]
+    fn a_finger_moves_a_song_by_its_handle() {
+        let mut l = List::new(40);
+        l.handles = Some(700.0);
+        l.swipe_up(30, 0.0);
+        l.frame(vec![]);
+        let p = l.on_row(2, 700.0);
+        l.touch(egui::TouchPhase::Start, p);
+        let to = |s: usize, row: f32| p + vec2(0.0, 3.2 * row * s as f32 / 10.0);
+        for s in 1..=10 {
+            l.touch(egui::TouchPhase::Move, to(s, l.row));
+        }
+        assert!(l.drag.is_some() && l.offset == 0.0, "{}", l.offset);
+        l.touch(egui::TouchPhase::End, to(10, l.row));
+        assert_eq!(l.dropped.iter().map(|d| (d.from, d.gap)).collect::<Vec<_>>(), [(2, 6)]);
         assert!(l.drag.is_none() && l.clicked.is_empty());
     }
 
