@@ -1981,6 +1981,9 @@ fn alsa_rank(id: &str) -> Option<u8> {
     }
 }
 
+/// Another app makes a short sound (Android): a notification's, or directions.
+pub static DUCKED: AtomicBool = AtomicBool::new(false);
+
 /// Our mixer's output, as a source in the device's mixer. Never ends, so the device
 /// keeps it; gives the mixer back when the device's stream drops it.
 struct Bridge {
@@ -2000,6 +2003,8 @@ struct Bridge {
     stereo: Option<stereo::Stereo>,
     /// Last, after the volume, so it only acts on what would really clip.
     limiter: limiter::Limiter,
+    /// Then quieter under another app's sound, as Android has other players: `DUCKED`.
+    duck: f32,
 }
 
 impl Bridge {
@@ -2010,7 +2015,7 @@ impl Bridge {
         let reverb = reverb::Reverb::new(status.reverb.clone(), rate);
         let stereo = stereo.then(|| stereo::Stereo::new(status.stereo.clone(), rate));
         let limiter = limiter::Limiter::new(status.limit.clone(), rate, channels);
-        Self { inner: Some(source), slot, frame: vec![0.0; channels.max(1) as usize], at: 0, eq, reverb, stereo, limiter }
+        Self { inner: Some(source), slot, frame: vec![0.0; channels.max(1) as usize], at: 0, eq, reverb, stereo, limiter, duck: 1.0 }
     }
 }
 
@@ -2037,8 +2042,10 @@ impl Iterator for Bridge {
             if crate::sing::engaged() {
                 self.limiter.boost();
             }
+            // In about a tenth of a second.
+            self.duck += (if DUCKED.load(Ordering::Relaxed) { 0.2 } else { 1.0 } - self.duck) / 4800.0;
         }
-        Some(self.limiter.process(self.frame[channel], channel))
+        Some(self.limiter.process(self.frame[channel], channel) * self.duck)
     }
 }
 
@@ -3901,7 +3908,7 @@ mod tests {
         let slot = Arc::new(std::sync::Mutex::new(None));
         let (eq, stereo, limiter) = (eq::Eq::new(status.eq.clone(), 48_000, 2), Some(stereo::Stereo::new(status.stereo.clone(), 48_000)), limiter::Limiter::new(status.limit.clone(), 48_000, 2));
         let reverb = reverb::Reverb::new(status.reverb.clone(), 48_000);
-        let bridge = Bridge { inner: Some(source), slot: slot.clone(), frame: vec![0.0; 2], at: 0, eq, reverb, stereo, limiter };
+        let bridge = Bridge { inner: Some(source), slot: slot.clone(), frame: vec![0.0; 2], at: 0, eq, reverb, stereo, limiter, duck: 1.0 };
         let (mut eq, mut limiter) = (eq::Eq::new(status.eq.clone(), 48_000, 2), limiter::Limiter::new(status.limit.clone(), 48_000, 2));
         let want = samples.iter().enumerate().map(|(n, s)| limiter.process(eq.process(*s, n % 2), n % 2));
         assert!(bridge.take(samples.len()).map(f32::to_bits).eq(want.map(f32::to_bits)));

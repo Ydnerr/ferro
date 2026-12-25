@@ -186,6 +186,13 @@ pub extern "system" fn Java_app_aerimusic_android_PlayerService_command(
         3 => MediaControlEvent::Previous,
         4 => MediaControlEvent::SetPosition(MediaPosition(std::time::Duration::from_millis(pos.max(0) as u64))),
         5 => return MOBILE_DATA.store(pos == 1, std::sync::atomic::Ordering::Relaxed),
+        6 => {
+            let duck = pos == 1;
+            if crate::audio::DUCKED.swap(duck, std::sync::atomic::Ordering::Relaxed) != duck {
+                log::info!("another app's sound: {}", if duck { "quieter under it" } else { "over" });
+            }
+            return;
+        }
         _ => return,
     };
     if let Ok(guard) = CONTROLS.lock() && let Some(send) = &*guard { send(ev); }

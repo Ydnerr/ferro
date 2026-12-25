@@ -88,8 +88,11 @@ public final class PlayerService extends Service {
             .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
             .setOnAudioFocusChangeListener(change -> {
+                // Under a notification it goes on, quieter. Android sees to that for most players, not for AAudio's.
+                boolean duck = change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK;
+                command(6, duck ? 1 : 0);
                 if (change > 0 && resume) { resume = false; focused = true; command(1, 0); }
-                else if (change < 0 && playing) {
+                else if (change < 0 && !duck && playing) {
                     // For a call or another app's video, the focus comes back, and the song with it.
                     resume = change != AudioManager.AUDIOFOCUS_LOSS;
                     focused = !resume;
@@ -163,6 +166,7 @@ public final class PlayerService extends Service {
         } else if (!playing && focused) {
             manager.abandonAudioFocusRequest(focus);
             focused = false;
+            command(6, 0);
         }
     }
 
