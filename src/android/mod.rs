@@ -90,6 +90,13 @@ pub fn note_frame(finger: bool, drew: f32) {
     }
 }
 
+/// Lists let go of coast as far as Android's own (`OverScroller`): a slow flick much less than
+/// egui's, whose half a second at any speed is iOS's.
+pub fn fling(ctx: &egui::Context) {
+    let speed = ctx.input(|i| i.pointer.velocity().length());
+    ctx.all_styles_mut(|s| s.spacing.scroll.kinetic.decay_time = 0.1616 * (speed / 778.35).powf(0.7363));
+}
+
 mod layout;
 pub use layout::{Layout, slider_touch};
 

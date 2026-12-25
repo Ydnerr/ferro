@@ -2567,6 +2567,9 @@ impl eframe::App for App {
         pace::frame(ctx);
         #[cfg(target_os = "android")]
         {
+            if ctx.input(|i| i.pointer.any_released()) {
+                crate::android::fling(ctx);
+            }
             if ctx.current_pass_index() == 0 {
                 crate::android::note_frame(self.touch.touched(), frame.info().cpu_usage.unwrap_or(0.0));
             }
