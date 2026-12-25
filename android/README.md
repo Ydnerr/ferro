@@ -40,18 +40,39 @@ with the same key, or Android wants the old app removed first, with its data. Ke
 
 `android/native/Cargo.toml` is a manifest of its own. After taking a newer Aeri, bring its
 dependencies and version in line with the one at the root, and the packages in its `Cargo.lock`
-with the root's too: security fixes come there first.
-[This script](https://github.com/Ydnerr/pmos-build/blob/aeri-android/tools/samain-lock.py) does
-that, and `cargo audit` says what's left.
+with the root's too: security fixes come there first. This does that, and `cargo audit` says
+what's left:
+
+    cd android/native && python3 sync-lock.py ../../Cargo.lock Cargo.lock
 
 The workflow [apk.yml](../.github/workflows/apk.yml) builds it on every push. A job of
 its own then signs with the repository's secrets `KEYSTORE` (the file in base64) and
 `KEYSTORE_PASSWORD`, which no package's code gets to see. Without them the APK keeps the key for
 tests. Publishing a release on GitHub builds it too, only with those secrets, and puts the APK on
 the release.
-[Another](https://github.com/Ydnerr/pmos-build/blob/aeri-android/.github/workflows/aeri-android.yml)
-tries it in an emulator: songs with the screen off and in doze, a phone call, headset buttons,
-Back, turning it, and what a frame costs.
+
+## Trying it in an emulator
+
+[emulator.yml](../.github/workflows/emulator.yml) does it on GitHub, in a fork too: Actions ›
+Emulator › Run workflow. Screenshots of every screen and the logs are in the run's artifact,
+kept for a week. Its tests are in `android/emulator-tests/`:
+
+| Test | What it looks at |
+|---|---|
+| `all` | every screen, songs with the screen off and in doze, headset buttons, a phone call, Back, turning it, what a frame costs, light mode, What's new, and the unit tests |
+| `suggestions` | the search suggestions, and what the keyboard does as they're scrolled |
+| `exports` | where exported files go, and that copies of picked ones are cleared |
+| `starts` | 30 starts, some as the screen changes size, and the phone's colours changing |
+| `profile` | where the processor's time goes as a page is swiped |
+| `themes` | each theme's picture for Settings › Themes |
+
+With an emulator of your own (Android 13, x86-64):
+
+    PROFILE=release DEBUG_APK=1 android/native/build.sh x86_64
+    android/emulator-tests/run.sh android/build/native/Aeri-Native.apk
+
+YouTube turns GitHub's servers away, so there it plays songs made by the test. What takes signing
+in isn't tested.
 
 ## Touch tests
 

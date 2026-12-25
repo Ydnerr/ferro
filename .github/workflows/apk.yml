@@ -3,7 +3,7 @@ name: APK
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "android/touch-tests/**", "docs/**", ".github/ISSUE_TEMPLATE/**"]
+    paths-ignore: ["**.md", "android/*-tests/**", "docs/**", ".github/ISSUE_TEMPLATE/**", ".github/workflows/emulator.yml"]
   # Publishing a release builds it, and puts the APK on it.
   release:
     types: [published]
