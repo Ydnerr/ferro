@@ -1,6 +1,8 @@
 android-no-tray = Android tidak punya baki sistem.
 android-accent-desc = Pilih Sistem untuk mengikuti palet warna Android, atau pilih tema, berkas, atau warna sendiri.
 settings-themes-note = Diadaptasi dari tema komunitas Better Lyrics. Tiap tema mengubah gaya latar belakang, lirik, sampul, bilah pemutar, dan bagian aplikasi lainnya, dan semua pengaturan di atas berlaku di semua tema.
+backend-connection-refused = YouTube menolak alamat internet ini. Bisa karena VPN, bisa juga karena dipakai bersama banyak orang. Coba pindah ke jaringan lain.
+backend-connection-refused-signed-out = YouTube menolak alamat internet ini. Bisa karena VPN, bisa juga karena dipakai bersama banyak orang. Coba masuk ke akun, atau pindah ke jaringan lain.
 nav-song-mix = Mix lagu
 related-songs = Mungkin kamu juga suka
 related-playlists = Playlist yang disarankan
@@ -18,8 +20,6 @@ settings-license = Lisensi
 settings-license-desc = GNU GPL 3.0: bebas dipakai, diubah, dan dibagikan dengan lisensi yang sama, tanpa jaminan apa pun. Kode sumbernya terbuka.
 
 # Belum diterjemahkan di Aeri. Kalau nanti ada di sana, hapus dari sini.
-backend-connection-refused = YouTube menolak koneksi ini. Kalau kamu memakai VPN, coba matikan.
-backend-connection-refused-signed-out = YouTube menolak koneksi ini. Kalau kamu memakai VPN, coba matikan. Masuk ke akun juga bisa membantu.
 nav-charts-country = Negara untuk tangga lagu
 nav-charts-global = Global
 player-likes = Suka · { $shown }

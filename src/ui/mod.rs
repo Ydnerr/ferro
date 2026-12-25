@@ -2503,11 +2503,16 @@ impl App {
         self.toast_folder.as_ref().filter(|(m, _)| m == msg).map(|(_, dir)| dir)
     }
 
+    /// Whether the toast up now says that signing in may help: it has a button for it.
+    fn toast_signs_in(&self) -> bool {
+        !self.logged_in && self.toast.as_ref().is_some_and(|(msg, _)| msg.contains(crate::tr!("backend-connection-refused-signed-out")))
+    }
+
     /// How long the toast stays before it fades: long enough to reach its Undo or Open
     /// folder, if it has one.
     fn toast_hold(&self) -> f32 {
         let secs = self.look().app.toast_look.secs.max(1.5);
-        if self.undo.is_some() || self.shown_folder().is_some() { secs.max(7.0) } else { secs }
+        if self.undo.is_some() || self.shown_folder().is_some() || self.toast_signs_in() { secs.max(7.0) } else { secs }
     }
 
     /// Settings › Storage's Clear cache, once asked. An update that's downloading or

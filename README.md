@@ -71,6 +71,7 @@ Ferro has no analytics and no servers of its own. [PRIVACY.md](PRIVACY.md) lists
 ## If something is wrong
 
 - **The music stops with the screen off.** Some phones end apps they think are idle. Let Ferro run in the background in the phone's battery settings.
+- **"YouTube is refusing this internet address."** YouTube wants some addresses to sign in, with a VPN or without: often ones that many people share, as on some Wi-Fi and providers. Sign in, or try another network.
 - **Something else.** Settings › About › Log files › Open shares the app's log as text. It does not hold your password or your sign-in. Send it with [a bug report here](https://github.com/Ydnerr/ferro/issues/new/choose), not to Aeri.
 
 ## Building

@@ -54,6 +54,7 @@ Ferro nggak update sendiri. Pasang APK yang lebih baru di atas yang lama, login 
 ## Kalau ada masalah
 
 - **Lagu berhenti waktu layar mati.** Sebagian HP menutup aplikasi yang dikira nganggur. Izinkan Ferro jalan di latar belakang lewat pengaturan baterai HP.
+- **"YouTube menolak alamat internet ini."** YouTube minta sebagian alamat login dulu, pakai VPN atau nggak. Biasanya alamat yang dipakai bareng banyak orang, kayak di sebagian Wi-Fi dan provider. Masuk ke akun, atau coba jaringan lain.
 - **Masalah lain.** Buka Pengaturan › Tentang › Berkas log › Buka, lalu kirim bareng [laporan di sini](https://github.com/Ydnerr/ferro/issues/new/choose), boleh pakai bahasa Indonesia. Log itu nggak berisi password atau data login. Jangan lapor ke Aeri.
 
 ## Lisensi

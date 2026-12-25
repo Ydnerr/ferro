@@ -1,6 +1,8 @@
 android-no-tray = Android has no system tray.
 android-accent-desc = Choose System to follow your Android color palette, or pick a theme, file, or custom color.
 settings-themes-note = Ported from the Better Lyrics community themes. Each one restyles the background, lyrics, cover, player bar and the rest of the app, and every setting above works in all of them.
+backend-connection-refused = YouTube is refusing this internet address. That can be a VPN, or an address many people share. Try another network.
+backend-connection-refused-signed-out = YouTube is refusing this internet address. That can be a VPN, or an address many people share. Signing in may help, or another network.
 nav-song-mix = Song mix
 related-songs = You might also like
 related-playlists = Recommended playlists

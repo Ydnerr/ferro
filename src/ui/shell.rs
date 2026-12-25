@@ -3715,12 +3715,13 @@ pub fn toast(app: &mut App, ctx: &egui::Context) {
     let hold = app.toast_hold();
     let undo = app.undo.as_ref().map(|u| u.button());
     let folder = app.shown_folder().cloned();
+    let sign_in = app.toast_signs_in();
     // With animations off it's there from its first frame, not a frame later.
     let shown = if theme::anim_off() { 1.0 } else { theme::ease_out(age / theme::secs(0.25) as f32) };
     let t = shown * (1.0 - ((age - hold) / theme::secs(0.4) as f32).clamp(0.0, 1.0));
     let screen = ctx.content_rect();
     let over_bar = if crate::phone::narrow() { app.bar_height() - crate::phone::bottom() + 12.0 } else { 104.0 };
-    let (mut clicked, mut open) = (false, false);
+    let (mut clicked, mut open, mut signs_in) = (false, false, false);
     egui::Area::new(egui::Id::unique("toast"))
         .order(egui::Order::Tooltip)
         .pivot(Align2::CENTER_BOTTOM)
@@ -3752,7 +3753,7 @@ pub fn toast(app: &mut App, ctx: &egui::Context) {
                     ui.horizontal(|ui| {
                         ui.scope(|ui| {
                             // On a phone it takes more lines, and leaves the button its room.
-                            ui.set_max_width(ui.available_width() - if undo.is_some() || folder.is_some() { 120.0 } else { 0.0 });
+                            ui.set_max_width(ui.available_width() - if undo.is_some() || folder.is_some() || sign_in { 120.0 } else { 0.0 });
                             ui.add(egui::Label::new(widgets::ui_text(&msg, theme::regular(14.0), color)).wrap());
                         });
                         // A link-like button after the message: Undo or Change, or an export's Open folder.
@@ -3775,6 +3776,8 @@ pub fn toast(app: &mut App, ctx: &egui::Context) {
                             clicked = button(ui, label, tip);
                         } else if folder.is_some() {
                             open = button(ui, crate::tr!("nav-open-folder"), None);
+                        } else if sign_in {
+                            signs_in = button(ui, crate::tr!("nav-sign-in"), None);
                         }
                     });
                 });
@@ -3784,6 +3787,9 @@ pub fn toast(app: &mut App, ctx: &egui::Context) {
     }
     if open && let Some(dir) = folder {
         crate::downloads::open_dir(&dir);
+    }
+    if signs_in {
+        app.start_sign_in(ctx);
     }
     // Frames only while it fades in or out; in between it just waits.
     if (theme::secs(0.25) as f32..hold).contains(&age) {
