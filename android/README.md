@@ -33,15 +33,16 @@ slower. For an emulator, use `x86_64` in both lines.
 | `VERSION_CODE` | has to go up for an update to install over the last one |
 | `DEBUG_APK=1` | `adb shell run-as` reaches the app's files |
 
-`android/build/debug.jks` signs it, and is made if it isn't there. `KEYSTORE` names another
-one, whose password is `android`. An update has to be signed with the same key, or Android
+`android/build/debug.jks` signs it, and is made if it isn't there. For a release, `KEYSTORE`
+names a key of your own and `KEYSTORE_PASSWORD` holds its password. An update has to be signed with the same key, or Android
 wants the old app removed first, with its data. Keep it private.
 
 `android/native/Cargo.toml` is a manifest of its own. After taking a newer Aeri, bring its
 dependencies and version in line with the one at the root.
 
 The workflow [apk.yml](../.github/workflows/apk.yml) builds it on every push. It signs with the
-repository's `KEYSTORE` secret (the file in base64), or else with a key it keeps for tests.
+repository's secrets `KEYSTORE` (the file in base64) and `KEYSTORE_PASSWORD`, or else with a
+key it keeps for tests.
 [Another](https://github.com/Ydnerr/pmos-build/blob/aeri-android/.github/workflows/aeri-android.yml)
 tries it in an emulator: songs with the screen off and in doze, a phone call, headset buttons,
 Back, turning it, and what a frame costs.

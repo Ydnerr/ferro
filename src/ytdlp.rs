@@ -486,6 +486,7 @@ fn version_of(bin: &Path, stop: &AtomicBool) -> Option<String> {
 /// GitHub's API gives for it: it's a program this app runs, with the session's cookies.
 /// Returns whether it's another file than was there.
 async fn fetch(http: &reqwest::Client, bin: &Path, repo: &str, asset: &str) -> anyhow::Result<bool> {
+    anyhow::ensure!(!cfg!(target_os = "android"), "Android doesn't run downloaded programs");
     // Errors leave the URL out: the one a download redirects to is signed.
     let api = crate::update::github_api(http, &format!("https://api.github.com/repos/{repo}/releases/latest")).await;
     let api = api.map_err(|e| e.downcast::<reqwest::Error>().map_or_else(|e| e, |e| e.without_url().into()))?;

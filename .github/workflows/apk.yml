@@ -24,7 +24,7 @@ jobs:
         with: {targets: aarch64-linux-android}
       - uses: Swatinem/rust-cache@v2
         with: {workspaces: android/native, cache-on-failure: true}
-      # Signs test builds, as long as the KEYSTORE secret isn't set.
+      # Signs test builds, as long as the KEYSTORE and KEYSTORE_PASSWORD secrets aren't set.
       - uses: actions/cache@v4
         with: {path: android/build/debug.jks, key: debug-key}
       - name: Build
@@ -32,6 +32,7 @@ jobs:
           PROFILE: release
           VERSION_CODE: ${{ github.run_number }}
           SECRET: ${{ secrets.KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           if [ -n "$SECRET" ]; then export KEYSTORE="$RUNNER_TEMP/key.jks"; base64 -d <<< "$SECRET" > "$KEYSTORE"; fi
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;$NDK" > /dev/null

@@ -36,7 +36,9 @@ pub fn pasted(events: &[egui::Event]) -> Option<Link> {
 
 fn parse_one(word: &str) -> Option<Link> {
     let word = word.trim_matches(['<', '>', '(', ')', '"', '\'', ',', '.', '!', ';']);
-    if let Some(code) = crate::deeplink::parse(word) {
+    if crate::jam::AVAILABLE
+        && let Some(code) = crate::deeplink::parse(word)
+    {
         return Some(Link::Jam(code));
     }
     if let Some(id) = crate::themes_site::theme_link(word) {

@@ -32,9 +32,12 @@ for arch in "${@:-aarch64}"; do
     zip -q base.apk lib/"$abi"/*.so
 done
 "$BT/zipalign" -f -P 16 4 base.apk aligned.apk
+# A release: the key in KEYSTORE, whose password is KEYSTORE_PASSWORD. Else a test, with a key made here.
 key=${KEYSTORE:-../debug.jks}
-if [[ ! -f $key ]]; then
+if [[ -z ${KEYSTORE:-} ]]; then KEYSTORE_PASSWORD=android; fi
+export KEYSTORE_PASSWORD
+if [[ -z ${KEYSTORE:-} && ! -f $key ]]; then
     keytool -genkeypair -keystore "$key" -storepass android -alias debug -keypass android -keyalg RSA -validity 10000 -dname CN=AndroidDebug
 fi
-"$BT/apksigner" sign --ks "$key" --ks-pass pass:android --out Aeri-Native.apk aligned.apk
+"$BT/apksigner" sign --ks "$key" --ks-pass env:KEYSTORE_PASSWORD --out Aeri-Native.apk aligned.apk
 "$BT/apksigner" verify --verbose --print-certs Aeri-Native.apk

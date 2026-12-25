@@ -26,6 +26,8 @@ public final class AeriActivity extends NativeActivity {
             Os.setenv("YTM_DATA_DIR", getFilesDir().getAbsolutePath(), true);
             Os.setenv("TMPDIR", getCacheDir().getAbsolutePath(), true);
             Os.setenv("RUST_MIN_STACK", "16777216", true);
+            // Aeri's own server: not Ferro's to use. LRCLIB, Unison and YouTube Music are asked.
+            Os.setenv("YTM_LYRICS_SERVER", "off", true);
             File music = getExternalFilesDir(Environment.DIRECTORY_MUSIC);
             if (music != null) Os.setenv("YTM_MUSIC_DIR", music.getAbsolutePath(), true);
         } catch (android.system.ErrnoException e) { throw new IllegalStateException(e); }

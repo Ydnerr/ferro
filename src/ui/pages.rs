@@ -5145,7 +5145,7 @@ fn settings_about(app: &mut App, ui: &mut Ui) {
             }
         });
         for (title, desc) in [
-            (tr!("settings-lyrics"), tr!("settings-about-lyrics-sources")),
+            (tr!("settings-lyrics"), if cfg!(target_os = "android") { "LRCLIB, Unison, YouTube Music" } else { tr!("settings-about-lyrics-sources") }),
             (tr!("settings-themes"), tr!("settings-about-themes-credit")),
             (tr!("settings-background"), tr!("settings-about-background-credit")),
             (tr!("settings-fonts-and-icons"), tr!("settings-about-fonts-credit")),
@@ -5158,7 +5158,8 @@ fn settings_about(app: &mut App, ui: &mut Ui) {
 
 /// The last thing on the page: the app icon, its name and its download count.
 fn settings_sign_off(app: &mut App, ui: &mut Ui) {
-    let downloads = app.updater.as_ref().and_then(|u| u.downloads());
+    // Aeri's, which GitHub is asked for: not Ferro's.
+    let downloads = app.updater.as_ref().filter(|_| !cfg!(target_os = "android")).and_then(|u| u.downloads());
     let text = match downloads {
         _ if cfg!(target_os = "android") => crate::update::build_version(),
         // The number for the language to pick its plural by; shown with its separators.

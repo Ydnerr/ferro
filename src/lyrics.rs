@@ -747,14 +747,15 @@ impl Client {
 
     /// The stream's lyrics, and whether it was a clean answer (see `stream_clean`): from the
     /// lyrics proxy, and only with `YTM_LYRICS_DIRECT` set, straight from the API when the
-    /// proxy can't answer. Without lyrics (and not clean, so not kept on disk) when the
-    /// proxy can't answer and there's no direct fallback, or Better Lyrics is switched off.
+    /// proxy can't answer. Without lyrics when the proxy can't answer and there's no direct
+    /// fallback (not clean, so not kept on disk), or when Better Lyrics is switched off
+    /// (clean: what the others have is all there is).
     async fn fetch_stream(&self, q: &Query<'_>) -> anyhow::Result<(Vec<Lyrics>, bool)> {
         let route = lyrics_route(std::env::var("YTM_LYRICS_SERVER").ok().as_deref(), std::env::var("YTM_LYRICS_DIRECT").ok().as_deref());
         if route.proxy.is_none() && !route.direct {
             static NOTE: std::sync::Once = std::sync::Once::new();
             NOTE.call_once(|| log::info!("better lyrics: off (YTM_LYRICS_SERVER is off and YTM_LYRICS_DIRECT isn't set)"));
-            return Ok((vec![], false));
+            return Ok((vec![], true));
         }
         let form = stream_form(q);
         let proxied = match &route.proxy {

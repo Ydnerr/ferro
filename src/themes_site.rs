@@ -7,8 +7,9 @@ use std::time::Duration;
 use crate::preset;
 
 /// The site's address. With `None`, nothing is asked of it and what leads there isn't
-/// shown. `YTM_THEMES_URL` names a copy of it (one run locally, for testing).
-const SITE: Option<&str> = Some("https://themes.aerimusic.app");
+/// shown, as on Android: it's Aeri's own, and not Ferro's to use. `YTM_THEMES_URL` names a
+/// copy of it (one run locally, for testing).
+const SITE: Option<&str> = if cfg!(target_os = "android") { None } else { Some("https://themes.aerimusic.app") };
 /// The address the tests take for the site's.
 #[cfg(test)]
 pub const TEST_SITE: &str = "https://themes.example";

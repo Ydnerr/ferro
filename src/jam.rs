@@ -22,8 +22,10 @@ use tokio_tungstenite::tungstenite::Message;
 
 use crate::model::Track;
 
+/// Not on Android: the relay is Aeri's own, and not Ferro's to use.
+pub const AVAILABLE: bool = !cfg!(target_os = "android");
 /// The relay. `YTM_JAM_SERVER` overrides it (e.g. `ws://127.0.0.1:8787` for `wrangler dev`).
-const SERVER: &str = "wss://jam.aerimusic.app";
+const SERVER: &str = if AVAILABLE { "wss://jam.aerimusic.app" } else { "" };
 
 /// Room codes: no 0/O, 1/I/L, so they survive being read out loud.
 pub const ALPHABET: &str = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
