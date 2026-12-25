@@ -60,9 +60,15 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use sha2::{Digest, Sha256};
 
-const ALL_RELEASES: &str = "https://api.github.com/repos/grapedjuice/ytm-rs/releases";
-const BY_TAG: &str = "https://api.github.com/repos/grapedjuice/ytm-rs/releases/tags/v";
-pub const RELEASES: &str = "https://github.com/grapedjuice/ytm-rs/releases";
+/// The releases are the app's own ([`crate::REPO`]): on Android Ferro's, not Aeri's.
+macro_rules! releases {
+    ($site:literal, $path:literal) => {
+        if cfg!(target_os = "android") { concat!($site, "Ydnerr/ferro/releases", $path) } else { concat!($site, "grapedjuice/ytm-rs/releases", $path) }
+    };
+}
+const ALL_RELEASES: &str = releases!("https://api.github.com/repos/", "");
+const BY_TAG: &str = releases!("https://api.github.com/repos/", "/tags/v");
+pub const RELEASES: &str = releases!("https://github.com/", "");
 
 /// The first argument of the staged helper (see [`apply_main`]).
 const APPLY_FLAG: &str = "--apply-update";
@@ -1131,7 +1137,7 @@ fn rate_limit_wait(status: reqwest::StatusCode, headers: &reqwest::header::Heade
 }
 
 fn client() -> anyhow::Result<reqwest::Client> {
-    Ok(crate::proxy::apply(reqwest::Client::builder()).user_agent(concat!("Aeri/", env!("CARGO_PKG_VERSION"))).connect_timeout(std::time::Duration::from_secs(10)).read_timeout(std::time::Duration::from_secs(30)).build()?)
+    Ok(crate::proxy::apply(reqwest::Client::builder()).user_agent(format!("{}/{}", crate::NAME, env!("CARGO_PKG_VERSION"))).connect_timeout(std::time::Duration::from_secs(10)).read_timeout(std::time::Duration::from_secs(30)).build()?)
 }
 
 #[cfg(test)]

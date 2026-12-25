@@ -6,6 +6,7 @@ Always:
 
 - **YouTube Music and Google** (`music.youtube.com`, `youtube.com`, `youtubei.googleapis.com`, `googlevideo.com`, `googleusercontent.com`, `ytimg.com`, `ggpht.com`, `accounts.google.com`) for browsing, playback, pictures, likes, playlists, uploads and sign-in.
 - **Lyrics**: Unison (`unison.betterlyrics.org`) receives the YouTube ID, title, artist, album and length of the songs you play. LRCLIB (`lrclib.net`) receives their title and artist. Lyrics are then kept on your phone.
+- **GitHub** (`api.github.com`), once after each update of Ferro, for the notes on what changed.
 
 Only when you turn it on, connect it or use it:
 

@@ -376,6 +376,8 @@ pub fn card(app: &mut App, ctx: &egui::Context) {
     }
     let screen = ctx.content_rect();
     let at = egui::pos2(screen.right() - 24.0, screen.bottom() - app.bar_height() - 20.0);
+    // As wide as a phone lets it be, with its margins and as much on its left as on its right.
+    let w = 330.0_f32.min(screen.width() - 78.0);
     let t = theme::anim_bool(ctx, "whats-new-in", true, 0.35);
     // A see-through dialog fill needs its frost here too.
     widgets::modal_extras(ctx, egui::Id::unique("whats-new"));
@@ -387,7 +389,7 @@ pub fn card(app: &mut App, ctx: &egui::Context) {
         .show(ctx, |ui| {
             ui.multiply_opacity(t);
             surface().inner_margin(Margin { left: 18, right: 12, top: 14, bottom: 16 }).show(ui, |ui| {
-                ui.set_width(330.0);
+                ui.set_width(w);
                 ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
                 ui.horizontal_top(|ui| {
                     ui.vertical(|ui| {
@@ -409,10 +411,10 @@ pub fn card(app: &mut App, ctx: &egui::Context) {
                     let faint = more > 0 && i == lines.len() - 1;
                     let color = if faint { theme::text_dim() } else { body_color() };
                     let mut j = LayoutJob::single_section(l.clone(), TextFormat { font_id: theme::regular(13.5), color, ..Default::default() });
-                    j.wrap.max_width = 300.0;
+                    j.wrap.max_width = w - 30.0;
                     j.wrap.max_rows = 1;
                     let g = ui.fonts_mut(|f| f.layout_job(j));
-                    let (rect, _) = ui.allocate_exact_size(vec2(318.0, 22.0), egui::Sense::hover());
+                    let (rect, _) = ui.allocate_exact_size(vec2(w - 12.0, 22.0), egui::Sense::hover());
                     if !faint {
                         ui.painter().circle_filled(egui::pos2(rect.left() + 5.0, rect.center().y), 2.2, color);
                     }
