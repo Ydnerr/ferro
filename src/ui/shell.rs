@@ -1462,7 +1462,8 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
                 .desired_width(inner.width()),
         ).accessible_name(hint);
         app.search_rect = Some(rect);
-        if std::mem::take(&mut app.search_refocus) {
+        // Not while it has it: each time it's asked for, a phone's keyboard closes and opens.
+        if std::mem::take(&mut app.search_refocus) && !edit.has_focus() {
             edit.request_focus();
         }
         app.search_focused = edit.has_focus();
@@ -1572,6 +1573,12 @@ fn account_button(app: &mut App, ui: &mut Ui, r: Rect, resp: egui::Response, rad
 
 /// Search suggestions dropdown under the search box.
 pub fn suggestions(app: &mut App, ctx: &egui::Context) {
+    if !ctx.input(|i| i.pointer.any_down() || i.pointer.any_released()) {
+        app.forget_held = false;
+    }
+    // Releasing that press is a click outside the box, which keeps its focus (and this list).
+    let on = if app.forget_held { egui::SurrenderFocusOn::Never } else { egui::SurrenderFocusOn::Clicks };
+    ctx.options_mut(|o| o.input_options.surrender_focus_on = on);
     let Some(rect) = app.search_rect else { return };
     // A phone's box is short: its list takes the window's width.
     let rect = if crate::phone::narrow() { Rect::from_x_y_ranges(ctx.content_rect().shrink(8.0).x_range(), rect.y_range()) } else { rect };
@@ -1613,14 +1620,6 @@ pub fn suggestions(app: &mut App, ctx: &egui::Context) {
                 .shadow(if frosted { ui.style().visuals.popup_shadow } else { egui::epaint::Shadow { offset: [0, 10], blur: 30, spread: 0, color: theme::shade(0.5) } })
                 .show(ui, |ui| {
                     ui.set_width(rect.width() - 12.0);
-                    if !ui.input(|i| i.pointer.any_down() || i.pointer.any_released()) {
-                        app.forget_held = false;
-                    }
-                    // Releasing that press is a click outside the box, which takes its focus
-                    // (and this list) away: give it back until the press is over.
-                    if app.forget_held {
-                        app.search_refocus = true;
-                    }
                     // No taller than the room under the box: kept inside the window, a taller
                     // list would be pushed up over the box, hiding what's typed. The rest scrolls.
                     let room = (ctx.content_rect().bottom() - rect.bottom() - gap - 20.0).max(80.0);
@@ -1729,6 +1728,12 @@ pub fn suggestions(app: &mut App, ctx: &egui::Context) {
                         app.forget_held = true;
                         app.search_refocus = true;
                     }
+                    // A finger that drags it puts the keyboard away. That's no click, so the box
+                    // keeps its focus, and a tap on it brings the keyboard back.
+                    if crate::phone::on() && app.forget_held && ui.input(|i| i.pointer.is_decidedly_dragging()) {
+                        app.forget_held = false;
+                        ctx.send_viewport_cmd(egui::ViewportCommand::IMEAllowed(false));
+                    }
                 });
         });
 }
@@ -1783,14 +1788,12 @@ fn link_row(ui: &mut Ui, app: &mut App, link: Link) {
 
 /// Whether a row of the dropdown is picked: on the main button's press, not its click, as the
 /// text box loses its focus (hiding this) on the release first. A right-click picks nothing.
-/// On a phone it's the click: a finger that comes down may be about to scroll the list, which
-/// holds on to the focus till it lifts.
+/// On a phone it's the click: a finger that comes down may be about to scroll the list.
 fn pick(resp: &egui::Response) -> bool {
     resp.clicked() || (!crate::phone::on() && resp.is_pointer_button_down_on() && resp.ctx.input(|i| i.pointer.primary_down()))
 }
 
-/// What's picked closes the dropdown, and a phone's keyboard with it: a finger that lifts has
-/// just given the box its focus back.
+/// What's picked closes the dropdown, and a phone's keyboard with it.
 fn close_on_pick(app: &mut App, ctx: &egui::Context) {
     (app.search_focused, app.search_refocus) = (false, false);
     ctx.memory_mut(|m| m.stop_text_input());
@@ -1853,7 +1856,7 @@ fn suggested_hits(ui: &mut Ui, app: &mut App, follow: Option<usize>) {
         // As a pick from the list would.
         Some(true) => {
             app.suggestions = Default::default();
-            app.search_focused = false;
+            close_on_pick(app, ui.ctx());
             app.search_menu = false;
         }
         // The click on the menu was outside the box, which took its focus: the list stays.
