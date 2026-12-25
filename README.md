@@ -1,21 +1,24 @@
 <div align="center">
-  <img src="android/ferro.svg" alt="Ferro app icon" width="96">
+  <img src="android/ferro.svg" alt="Ferro's icon" width="96">
   <h1>Ferro</h1>
-  <p><strong>YouTube Music on Android, without a browser.</strong></p>
 </div>
 
-> **This is a changed version, and not the official Android app.** [Aeri](https://github.com/grapedjuice/ytm-rs) is made by grapedjuice and its contributors, for Windows, macOS and Linux desktops. The Android part comes from [jekooo2814's port](https://github.com/grapedjuice/ytm-rs/pull/1172). This branch puts [our layout for phones](https://github.com/Ydnerr/ytm-rs/tree/phone) on it. Please report problems [here](https://github.com/Ydnerr/pmos-build/issues), not to them.
+Ferro is a free music player for Android, without ads. It is a modified version of [Aeri](https://github.com/grapedjuice/ytm-rs) by grapedjuice and contributors, changed since December 2026. The Android part started from [jekooo2814's port](https://github.com/grapedjuice/ytm-rs/pull/1172).
 
-It is being tested, and there is no release yet.
+Ferro is licensed under GPL-3.0, like Aeri. It is an unofficial client, not made or endorsed by the Aeri project, YouTube or Google.
+
+It is being tested, and there is no release yet. Test builds are under [Actions](https://github.com/Ydnerr/ferro/actions/workflows/apk.yml), which asks for a GitHub login. Please report problems [here](https://github.com/Ydnerr/ferro/issues), not to Aeri.
 
 ## What it needs
 
-A 64-bit ARM phone with Android 8 or newer. It installs beside the official app: its ID is `io.github.ydnerr.aeri`.
+A 64-bit ARM phone with Android 8 or newer.
 
 ## What it does
 
 - Search and play songs, with or without an account. Signing in brings your playlists, liked songs and history.
 - Go on playing with the screen off or another app in front. The notification, the lock screen and headset buttons have the controls.
+- Pause for a call or another app's video, and play on after it.
+- Audio quality of its own for mobile data and for Wi-Fi.
 - Home starts with **Song mix**, the 20 songs you played last.
 - Lyrics, Up next, Related, downloads, an equalizer, themes, and the accent color of Android 12 and newer.
 - On its side, the phone gets the desktop layout.
@@ -33,4 +36,4 @@ See [android/README.md](android/README.md).
 
 ## License
 
-[GPL-3.0](LICENSE), as Aeri itself. YouTube Music is Google's. This app is not made or endorsed by Google.
+[GNU General Public License 3.0](LICENSE)

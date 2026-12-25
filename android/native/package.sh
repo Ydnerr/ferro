@@ -8,9 +8,9 @@ out=$(pwd)/../build/native
 mkdir -p "$out"/{classes,gen}
 cp -r res "$out"
 "$BT/aapt2" compile --dir "$out/res" -o "$out/res.zip"
-# An ID of its own, so it installs beside the official app. The Java code keeps its package.
+# An ID of its own. The Java code keeps its package.
 "$BT/aapt2" link -I "$PLATFORM" --manifest AndroidManifest.xml --java "$out/gen" -o "$out/base.apk" "$out/res.zip" \
-    --rename-manifest-package io.github.ydnerr.aeri --version-code "${VERSION_CODE:-1}" \
+    --rename-manifest-package io.github.ydnerr.ferro --version-code "${VERSION_CODE:-1}" \
     --version-name "$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)" ${DEBUG_APK:+--debug-mode}
 compiler=(javac -source 8 -target 8)
 if [[ -n ${ECJ:-} ]]; then compiler=(java -jar "$ECJ" -1.8); fi
@@ -32,8 +32,9 @@ for arch in "${@:-aarch64}"; do
     zip -q base.apk lib/"$abi"/*.so
 done
 "$BT/zipalign" -f -P 16 4 base.apk aligned.apk
-if [[ ! -f ../debug.jks ]]; then
-    keytool -genkeypair -keystore ../debug.jks -storepass android -alias debug -keypass android -keyalg RSA -validity 10000 -dname CN=AndroidDebug
+key=${KEYSTORE:-../debug.jks}
+if [[ ! -f $key ]]; then
+    keytool -genkeypair -keystore "$key" -storepass android -alias debug -keypass android -keyalg RSA -validity 10000 -dname CN=AndroidDebug
 fi
-"$BT/apksigner" sign --ks ../debug.jks --ks-pass pass:android --out Aeri-Native.apk aligned.apk
-"$BT/apksigner" verify --verbose Aeri-Native.apk
+"$BT/apksigner" sign --ks "$key" --ks-pass pass:android --out Aeri-Native.apk aligned.apk
+"$BT/apksigner" verify --verbose --print-certs Aeri-Native.apk

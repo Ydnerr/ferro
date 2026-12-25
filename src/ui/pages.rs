@@ -5128,7 +5128,7 @@ fn settings_about(app: &mut App, ui: &mut Ui) {
         if cfg!(target_os = "android") {
             for (title, desc, url) in [
                 (tr!("settings-made-by"), &*tr!("settings-made-by-desc", app = crate::NAME, original = "Aeri"), "https://github.com/grapedjuice/ytm-rs"),
-                (tr!("settings-license"), tr!("settings-license-desc"), "https://github.com/Ydnerr/ytm-rs/blob/android/LICENSE"),
+                (tr!("settings-license"), tr!("settings-license-desc"), "https://github.com/Ydnerr/ferro/blob/main/LICENSE"),
             ] {
                 divider(ui);
                 setting_row(ui, title, Some(desc), |ui| {

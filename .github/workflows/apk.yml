@@ -1,0 +1,43 @@
+name: APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "android/touch-tests/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NDK: 27.2.12479018
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 17}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {targets: aarch64-linux-android}
+      - uses: Swatinem/rust-cache@v2
+        with: {workspaces: android/native, cache-on-failure: true}
+      # Signs test builds, as long as the KEYSTORE secret isn't set.
+      - uses: actions/cache@v4
+        with: {path: android/build/debug.jks, key: debug-key}
+      - name: Build
+        env:
+          PROFILE: release
+          VERSION_CODE: ${{ github.run_number }}
+          SECRET: ${{ secrets.KEYSTORE }}
+        run: |
+          if [ -n "$SECRET" ]; then export KEYSTORE="$RUNNER_TEMP/key.jks"; base64 -d <<< "$SECRET" > "$KEYSTORE"; fi
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;$NDK" > /dev/null
+          sudo apt-get update -q && sudo apt-get install -yq libclang-dev > /dev/null
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK"
+          android/native/build.sh aarch64
+          mkdir apk && cp android/build/native/Aeri-Native.apk "apk/ferro-android-arm64-${GITHUB_SHA::7}.apk"
+      - uses: actions/upload-artifact@v4
+        with: {name: ferro-android, path: apk, if-no-files-found: error}
