@@ -2163,6 +2163,8 @@ fn for_a_phone(p: &mut Preset) {
     const FROST: Option<[f32; 3]> = Some([36.0, 1.5, 1.0]);
     (p.chrome.bar_np_alpha, p.chrome.bar_np_border) = (Some(0.0), false);
     p.now_playing.title_px = p.now_playing.title_px.min(24.0);
+    // A line without word timing lights whole: word by word it ran ahead of the singing.
+    p.lyrics.line_stagger = 0.0;
     let app = &mut p.app;
     app.menu_look = MenuLook { row_px: 44.0, icon_right: true, separator: 0.07, min_px: 276.0, ..app.menu_look };
     if app.glass.menu.is_none() {
