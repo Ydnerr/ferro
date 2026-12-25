@@ -551,6 +551,12 @@ fn init_logging() {
             builder.target(env_logger::Target::Pipe(Box::new(file)));
         }
     }
+    // The crate keeps Aeri's name (`aeri::…`), the log has the app's.
+    builder.format(|out, r| {
+        use std::io::Write as _;
+        let now = out.timestamp();
+        writeln!(out, "[{now} {:<5} {}] {}", r.level(), r.target().replacen("aeri", &NAME.to_lowercase(), 1), r.args())
+    });
     builder.init();
     // Panics in the log too: the default hook only writes to stderr, which an app opened
     // from the menu doesn't have, and some panics end the app.
