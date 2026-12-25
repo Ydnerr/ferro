@@ -5,7 +5,6 @@ ui-unpin-window = Stop keeping on top
 ui-scroll-right = Scroll { $title } right
 ui-scroll-left = Scroll { $title } left
 nav-listen-again = Listen again
-nav-song-mix = Song mix
 nav-quick-picks = Quick picks
 nav-mood-genres = Moods & genres
 nav-your-mixes = Your mixes

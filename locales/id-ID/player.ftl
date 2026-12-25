@@ -20,7 +20,6 @@ player-most-replayed = Paling sering diputar ulang
 # The time tip over the progress line, at that graph's highest part. { $time } is like 0:58.
 player-most-replayed-at = Paling sering diputar ulang · { $time }
 player-related = Terkait
-player-cover = Sampul
 player-loading-related = Memuat yang terkait…
 player-no-related = Tidak ada yang terkait untuk lagu ini
 player-related-load-failed = Tidak dapat memuat musik terkait

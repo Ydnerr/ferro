@@ -1,18 +1,14 @@
-# Translating Aeri
+# Translating Ferro
 
-Thanks for helping! The app's own text (its buttons, menus, settings and notices) lives in `locales/`, one folder per language. English, in `locales/en-US/`, is the source.
+Ferro has most of its text in common with [Aeri](https://github.com/grapedjuice/ytm-rs), and takes over Aeri's translations with every update. So translate that text [at Aeri](https://github.com/grapedjuice/ytm-rs/blob/main/TRANSLATING.md): both apps get it, and it isn't overwritten here. Ferro puts its own name where that text says Aeri.
 
-The desktop interface has catalogs for Settings, navigation, playback, dialogs, comments,
-Listen together, Spotify transfer, and other app messages.
+Here is the text that only Ferro has, in `locales/<language>/android.ftl`: audio quality, the log files, and what else only a phone needs.
 
 ## How to translate
 
-1. Copy `locales/en-US/` to a folder named after your language, for example `locales/pt-BR/`, `locales/es-ES/` or `locales/id-ID/`. If the folder is already there, open it.
-2. In `app.ftl`, set `language-name` to your language's name in itself (`Português`, `Español`, `Bahasa Indonesia`).
-3. Translate the text after each `=`. Leave the id before it (`settings-keep-on-top`) as it is.
-4. Open a pull request. One file at a time is fine.
-
-A browser-based way to translate, with no Git needed, is coming.
+1. Copy `locales/en-US/android.ftl` to your language's folder, for example `locales/pt-BR/`. If the file is already there, open it.
+2. Translate the text after each `=`. Leave the id before it as it is.
+3. Open a pull request.
 
 ## What the files look like
 

@@ -5,7 +5,6 @@ ui-unpin-window = Batalkan selalu di atas
 ui-scroll-right = Geser { $title } ke kanan
 ui-scroll-left = Geser { $title } ke kiri
 nav-listen-again = Dengarkan lagi
-nav-song-mix = Mix lagu
 nav-quick-picks = Pilihan cepat
 nav-mood-genres = Suasana hati & genre
 nav-your-mixes = Mix Anda

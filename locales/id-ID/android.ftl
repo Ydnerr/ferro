@@ -1,6 +1,18 @@
 android-no-tray = Android tidak punya baki sistem.
 android-accent-desc = Pilih Sistem untuk mengikuti palet warna Android, atau pilih tema, berkas, atau warna sendiri.
 settings-themes-note = Diadaptasi dari tema komunitas Better Lyrics. Tiap tema mengubah gaya latar belakang, lirik, sampul, bilah pemutar, dan bagian aplikasi lainnya, dan semua pengaturan di atas berlaku di semua tema.
+nav-song-mix = Mix lagu
+player-cover = Sampul
+settings-quality-mobile = Kualitas audio di jaringan seluler
+settings-quality-wifi = Kualitas audio di Wi-Fi
+settings-quality-desc = Tinggi 256 kbps kalau akunnya YouTube Premium, selain itu sama dengan Normal. Normal sekitar 130 kbps, Rendah sekitar 50. Berlaku mulai lagu berikutnya.
+settings-quality-low = Rendah
+settings-quality-normal = Normal
+settings-quality-high = Tinggi
+settings-made-by = Pembuat
+settings-made-by-desc = { $app } dibuat Ydnerr, versi ubahan dari { $original } karya grapedjuice dan para kontributornya. Bagian Android-nya berawal dari port jekooo2814.
+settings-license = Lisensi
+settings-license-desc = GNU GPL 3.0: bebas dipakai, diubah, dan dibagikan dengan lisensi yang sama, tanpa jaminan apa pun. Kode sumbernya terbuka.
 
 # Belum diterjemahkan di Aeri. Kalau nanti ada di sana, hapus dari sini.
 backend-connection-refused = YouTube menolak koneksi ini. Kalau kamu memakai VPN, coba matikan.
