@@ -1603,6 +1603,7 @@ pub fn suggestions(app: &mut App, ctx: &egui::Context) {
                 && !theme::light()
             {
                 crate::shader::frost(ui.painter(), last, crate::shader::Frost { look: g, radius: drop_r, opacity: t, fade: 0.0 });
+                widgets::frost_follows(ctx, egui::Id::unique("suggestions"), last);
             }
             egui::Frame::new()
                 .fill(if frosted { theme::menu_fill_alpha(sl.drop_alpha.unwrap_or(app.look().app.menu_look.alpha)) } else { theme::menu_fill_solid() })

@@ -2168,7 +2168,7 @@ fn for_a_phone(p: &mut Preset) {
     if app.glass.menu.is_none() {
         app.menu_look.alpha = 0.72;
         (app.menu_color, app.menu_border, app.menu_radius) = ("#120e16".to_owned(), 0.16, Some(18.0));
-        (app.glass.menu, app.glass.dialog, app.glass.toast) = (FROST, FROST, FROST);
+        (app.glass.menu, app.glass.dialog, app.glass.toast, app.glass.search_drop) = (FROST, FROST, FROST, FROST);
     }
 }
 

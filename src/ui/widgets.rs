@@ -1640,7 +1640,7 @@ pub(super) fn menu_panel(ui: &Ui, rect: Rect, radius: f32, opacity: f32) {
 
 /// Frost goes behind the menu or dialog `id` where it was a frame ago, `rect`. Once that
 /// moves, one more frame, or the frost would stay behind.
-fn frost_follows(ctx: &egui::Context, id: egui::Id, rect: Rect) {
+pub(super) fn frost_follows(ctx: &egui::Context, id: egui::Id, rect: Rect) {
     if ctx.data_mut(|d| std::mem::replace(d.get_temp_mut_or(id.with("frosted"), Rect::NOTHING), rect)) != rect {
         ctx.request_repaint();
     }
