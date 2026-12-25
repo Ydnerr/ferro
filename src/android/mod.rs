@@ -41,6 +41,23 @@ pub fn message(action: &str, value: &str) {
     if let Err(e) = request(action, value) { log::warn!("Android {action}: {e}"); }
 }
 
+/// A text box that asks for its focus again, as each tap on it does, has egui close the keyboard
+/// and open it, to end what's being composed. Android may leave it closed, and nothing is
+/// composed here: only open it.
+pub struct Keyboard;
+
+impl egui::Plugin for Keyboard {
+    fn debug_name(&self) -> &'static str { "keyboard" }
+
+    fn output_hook(&mut self, _: &egui::Context, out: &mut egui::FullOutput) {
+        if out.platform_output.ime.as_mut().is_some_and(|i| std::mem::take(&mut i.should_interrupt_composition))
+            && let Some(root) = out.viewport_output.get_mut(&egui::ViewportId::ROOT)
+        {
+            root.commands.push(egui::ViewportCommand::IMEAllowed(true));
+        }
+    }
+}
+
 /// The window, with what's under the status bar and, in the phone layout, the navigation bar.
 /// Both stay in sight over the app's background, and `phone::BARS` is how much they take.
 pub fn behind_bars(window: egui::Rect) -> egui::Rect {

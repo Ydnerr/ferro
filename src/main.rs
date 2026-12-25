@@ -283,6 +283,8 @@ fn run(#[cfg(target_os = "android")] app: Option<android_activity::AndroidApp>) 
             i18n::init(language.as_deref());
 
             let ctx = cc.egui_ctx.clone();
+            #[cfg(target_os = "android")]
+            ctx.add_plugin(android::Keyboard);
             theme::install_style(&ctx);
             theme::install_fonts(&ctx, "inter", &[]);
             theme::warm_fonts(&ctx);
