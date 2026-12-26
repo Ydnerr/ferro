@@ -1392,7 +1392,7 @@ impl App {
         theme::set_font_choice(&dev_var("YTM_FONT").map(str::to_owned).or_else(|| get("font")).unwrap_or_default());
         theme::set_lyric_font_choice(&get("lyric_font").unwrap_or_default());
         // A phone has no Discord beside the app to look for, every 15 seconds.
-        let discord_enabled = !crate::phone::on() && get("discord_enabled").is_none_or(|v| v == "1");
+        let discord_enabled = false; // Ferro: the app id is Aeri's
         let remote_enabled = get("remote_enabled").is_some_and(|v| v == "1");
         let sing_on = get("sing_on").is_some_and(|v| v == "1");
         let sing_model = get("sing_model");
@@ -1668,12 +1668,7 @@ impl App {
             updater: None,
             storage: Default::default(),
             auto_update: get("auto_update").is_none_or(|v| v == "1"),
-            update_nightly: crate::update::launch_nightly(
-                get("update_channel").as_deref(),
-                get("last_version").as_deref(),
-                &crate::update::build_version(),
-                crate::update::flatpak(),
-            ),
+            update_nightly: false, // Ferro has no nightlies
             close_to_tray: get("close_to_tray").is_some_and(|v| v == "1"),
             autostart: crate::autostart::Start::from_key(&get("autostart").unwrap_or_default()),
             autostart_error: None,

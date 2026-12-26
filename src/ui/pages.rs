@@ -3069,10 +3069,6 @@ fn settings_tab(app: &mut App, ui: &mut Ui, tab: SettingsTab) {
         SettingsTab::Account => settings_account(app, ui),
         SettingsTab::Connections => {
             settings_connections(app, ui);
-            // Nor Discord running beside the app.
-            if !crate::phone::on() {
-                super::presence::settings(app, ui);
-            }
             super::transfer::settings_section(app, ui);
         }
         SettingsTab::General => {
@@ -5214,7 +5210,7 @@ fn settings_updates(app: &mut App, ui: &mut Ui) {
         });
         divider(ui);
         // A Flatpak gets whichever version Flatpak gives it, and Ferro has no nightlies: there's no channel to pick.
-        if !crate::update::flatpak() && !crate::phone::on() {
+        if false {
             let desc = tr!("extra-channel-release-desc");
             setting_row(ui, tr!("settings-update-channel"), Some(desc), |ui| {
                 ui.add_enabled_ui(installed, |ui| {

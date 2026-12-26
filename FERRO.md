@@ -17,9 +17,12 @@ Tulis setiap perubahan di sini, yang terbaru paling atas.
 - Ikon desktop dirender dari `android/ferro.svg`. Ikon alternatif Aeri dibuang.
 - Server `aerimusic.app` (lirik, tema, dengar bareng, gambar Discord) tidak dipakai lagi.
 
+## Discord dan channel update
+- Rich Presence mati dan pengaturannya disembunyikan.
+- Pilihan "Update channel" dibuang, selalu Stable.
+
 ## Belum beres
 - Belum pernah di-compile atau dites.
-- Ikon macOS dan nama app di Discord masih punya Aeri.
 - Folder data masih `%APPDATA%\ytm-rs` (berbagi dengan Aeri).
 - `windows.yml` baru jalan saat rilis kalau `desktop` sudah digabung ke `main`.
 - Commit lewat Termux tidak Verified.
