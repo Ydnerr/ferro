@@ -1,6 +1,6 @@
 // Embed the app icon into the Windows executable (Explorer, taskbar, shortcuts).
 fn main() {
-    println!("cargo:rerun-if-changed=assets/icon/icon.ico");
+    println!("cargo:rerun-if-changed=android/native/ferro.ico");
     themes();
     locales();
     lastfm_key();
@@ -15,10 +15,10 @@ fn main() {
             println!("cargo:rustc-link-arg=/EXPORT:RTSSHooksCompatibility,DATA");
         }
         winresource::WindowsResource::new()
-            .set_icon("assets/icon/icon.ico")
+            .set_icon("android/native/ferro.ico")
             // Windows shows these as the program's name. Unset, they're the package's.
-            .set("ProductName", "Aeri")
-            .set("FileDescription", "Aeri")
+            .set("ProductName", "Ferro")
+            .set("FileDescription", "Ferro")
             .set_manifest(MANIFEST)
             .compile()
             .expect("failed to embed Windows icon");
@@ -61,12 +61,12 @@ fn lastfm_key() {
 }
 
 // Embed every built-in theme (assets/themes/presets/<id>.json) as a table of id and text. On
-// Android also the ones Aeri leaves to its theme site, with their covers (android/themes).
+// the ones Aeri leaves to its theme site, with their covers (android/themes).
 fn themes() {
     let android = std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("android");
-    let own = ["../themes/presets", "../themes/covers"].map(|d| if android { d } else { "" });
-    theme_table(&["assets/themes/presets", own[0]], "theme_presets.rs", |p| format!("include_str!({p:?})"));
-    theme_table(&[own[1]], "theme_covers.rs", |p| format!("include_bytes!({p:?}).as_slice()"));
+    let own = ["../themes/presets", "../themes/covers"].map(|d| if android { d.to_owned() } else { d.replace("../", "android/") });
+    theme_table(&["assets/themes/presets", &own[0]], "theme_presets.rs", |p| format!("include_str!({p:?})"));
+    theme_table(&[&own[1]], "theme_covers.rs", |p| format!("include_bytes!({p:?}).as_slice()"));
 }
 
 fn theme_table(dirs: &[&str], to: &str, include: impl Fn(String) -> String) {

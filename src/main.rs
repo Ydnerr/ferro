@@ -96,11 +96,11 @@ use std::sync::{Arc, OnceLock};
 use crossbeam_channel::unbounded;
 
 /// The app's name. On Android it's a changed version, under a name of its own.
-pub const NAME: &str = if cfg!(target_os = "android") { "Ferro" } else { "Aeri" };
+pub const NAME: &str = "Ferro";
 /// Where it comes from, for the services that ask who is calling.
-pub const REPO: &str = if cfg!(target_os = "android") { "https://github.com/Ydnerr/ferro" } else { "https://github.com/grapedjuice/ytm-rs" };
+pub const REPO: &str = "https://github.com/Ydnerr/ferro";
 /// Its log's name, this run's and the last's.
-const LOGS: [&str; 2] = if cfg!(target_os = "android") { ["ferro.log", "ferro.prev.log"] } else { ["aeri.log", "aeri.prev.log"] };
+const LOGS: [&str; 2] = ["ferro.log", "ferro.prev.log"];
 /// Window size on first launch, and the smallest it may be (points).
 pub const DEFAULT_SIZE: [f32; 2] = [1200.0, 780.0];
 pub const MIN_SIZE: [f32; 2] = [760.0, 480.0];

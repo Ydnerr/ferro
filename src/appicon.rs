@@ -22,29 +22,15 @@ pub struct Variant {
     pub badge: &'static [u8],
 }
 
-macro_rules! variant {
-    ($id:literal, $label:expr) => {
-        Variant { id: $id, label: $label, ico: include_bytes!(concat!("../assets/icon/variants/", $id, ".ico")), badge: include_bytes!(concat!("../site/badge/", $id, ".png")) }
-    };
-}
-
 pub const CLASSIC: &str = "classic";
 const CLASSIC_ICO: &[u8] = if cfg!(target_os = "android") { include_bytes!("../android/native/ferro.ico") } else { include_bytes!("../assets/icon/icon.ico") };
 
 pub static ALL: &[Variant] = &[
     Variant { id: CLASSIC, label: || crate::tr!("settings-app-icon-classic"), ico: CLASSIC_ICO, badge: include_bytes!("../site/badge/classic.png") },
-    variant!("smilering", || crate::tr!("settings-app-icon-smile-ring")),
-    variant!("gear", || crate::tr!("settings-app-icon-rust-gear")),
-    variant!("wave", || crate::tr!("settings-app-icon-waveform")),
-    variant!("vinyl", || crate::tr!("settings-app-icon-record")),
-    variant!("lyrics", || crate::tr!("settings-app-icon-lit-line")),
-    variant!("duet", || crate::tr!("settings-app-icon-duet")),
-    variant!("kawarp", || crate::tr!("settings-app-icon-warp")),
-    variant!("fluent", || "Fluent"),
 ];
 
 /// Where the website serves the icons' badges (`site/badge`).
-const BADGE_BASE: &str = "https://aerimusic.app/badge/";
+const BADGE_BASE: &str = "https://raw.githubusercontent.com/Ydnerr/ferro/desktop/site/badge/";
 
 pub fn get(id: &str) -> &'static Variant {
     ALL.iter().find(|v| v.id == id).unwrap_or(&ALL[0])

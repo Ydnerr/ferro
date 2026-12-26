@@ -1,12 +1,12 @@
-; Inno Setup script for Aeri. The app was called ytm-rs before: its exe, its folder in
+; Inno Setup script for Ferro. The app was called ytm-rs before: its exe, its folder in
 ; %APPDATA% and this script keep that name.
 ; Build: cargo build --release, then
 ;   iscc installer\ytm-rs.iss
-; Output: installer\Output\aeri-setup-<version>.exe
+; Output: installer\Output\ferro-setup-<version>.exe
 ; ARM64: cargo build --release --target aarch64-pc-windows-msvc, then
-;   iscc /DArm64 installer\ytm-rs.iss  ->  aeri-setup-<version>-arm64.exe
+;   iscc /DArm64 installer\ytm-rs.iss  ->  ferro-setup-<version>-arm64.exe
 
-#define AppName "Aeri"
+#define AppName "Ferro"
 ; A nightly build passes its own: iscc /DAppVersion=0.2.34-nightly.20261110
 #ifndef AppVersion
   #define AppVersion "0.5.0"
@@ -23,12 +23,12 @@
 #endif
 
 [Setup]
-AppId={{6E0B7C4A-2D1F-4C8E-9B3A-7F5D1E2A9C40}
+AppId={{B4D7A1E2-58C3-4F0A-9D6E-2C81F3A7E5B9}
 AppName={#AppName}
 AppVersion={#AppVersion}
-AppPublisher=grapedjuice
-AppPublisherURL=https://aerimusic.app
-AppSupportURL=https://github.com/grapedjuice/ytm-rs/issues
+AppPublisher=Ydnerr
+AppPublisherURL=https://github.com/Ydnerr/ferro
+AppSupportURL=https://github.com/Ydnerr/ferro/issues
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
@@ -40,11 +40,11 @@ PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed={#Arch}
 ArchitecturesInstallIn64BitMode={#Arch}
 MinVersion=10.0
-OutputBaseFilename=aeri-setup-{#AppVersion}{#Suffix}
+OutputBaseFilename=ferro-setup-{#AppVersion}{#Suffix}
 Compression=lzma2/ultra
 SolidCompression=yes
 WizardStyle=modern
-SetupIconFile=..\assets\icon\icon.ico
+SetupIconFile=..\android\native\ferro.ico
 UninstallDisplayIcon={app}\{#AppExe}
 CloseApplications=yes
 
@@ -52,7 +52,7 @@ CloseApplications=yes
 [Messages]
 ; Setup shows this when the processor isn't allowed, and on ARM64 that only happens on an
 ; Intel or AMD PC, where the default "doesn't support this version of Windows" misleads (#117).
-WindowsVersionNotSupported=This is the Aeri installer for Windows on ARM PCs, and this PC has an Intel or AMD processor.%n%nDownload aeri-setup-{#AppVersion}.exe instead, the one without -arm64 in its name.
+WindowsVersionNotSupported=This is the Ferro installer for Windows on ARM PCs, and this PC has an Intel or AMD processor.%n%nDownload ferro-setup-{#AppVersion}.exe instead, the one without -arm64 in its name.
 #endif
 
 [Tasks]
@@ -63,7 +63,6 @@ Source: "{#BinDir}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 ; Settings › App icon's icons, where every user can read them, for the shortcuts below.
-Source: "..\assets\icon\variants\*.ico"; DestDir: "{app}\icons"; Flags: ignoreversion
 
 [Icons]
 ; With the app icon picked in Settings, so an update doesn't put the classic one back.

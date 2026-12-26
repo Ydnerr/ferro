@@ -63,7 +63,7 @@ use sha2::{Digest, Sha256};
 /// The releases are the app's own ([`crate::REPO`]): on Android Ferro's, not Aeri's.
 macro_rules! releases {
     ($site:literal, $path:literal) => {
-        if cfg!(target_os = "android") { concat!($site, "Ydnerr/ferro/releases", $path) } else { concat!($site, "grapedjuice/ytm-rs/releases", $path) }
+        concat!($site, "Ydnerr/ferro/releases", $path)
     };
 }
 const ALL_RELEASES: &str = releases!("https://api.github.com/repos/", "");
@@ -334,7 +334,7 @@ pub(crate) fn bundle_of(exe: &Path) -> Option<&Path> {
 /// What a release's files start with: the app's name, and the one it had before, which is
 /// all that releases from then have. Copies from then look for the old one, so each file
 /// is published under both (.github/scripts/release-files.sh).
-const ASSET_APPS: [&str; 2] = ["aeri", "ytm-rs"];
+const ASSET_APPS: [&str; 2] = ["ferro", "ytm-rs"];
 
 /// How this copy was installed, which decides the file it updates from.
 #[derive(Clone, Copy, Debug, PartialEq)]

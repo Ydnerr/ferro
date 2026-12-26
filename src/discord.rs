@@ -21,7 +21,7 @@ const CLIENT_ID: &str = "1521756469433991299";
 pub const APP_NAME: &str = "Youtube Music";
 
 /// The app's icon, from its website: the example song's artwork in Settings' preview.
-pub const ICON: &str = "https://aerimusic.app/icon-192.png";
+pub const ICON: &str = "https://raw.githubusercontent.com/Ydnerr/ferro/desktop/assets/icon/icon.png";
 
 const RETRY: Duration = Duration::from_secs(15);
 

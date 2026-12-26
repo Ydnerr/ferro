@@ -1006,7 +1006,7 @@ fn proxy_retry(direct: bool) -> Duration {
 /// built-in one when unset, none when empty or `off`.
 fn lyrics_proxy(var: Option<&str>) -> Option<String> {
     let url = match var.map(str::trim) {
-        None => LYRICS_PROXY,
+        None => return None,
         Some(v) if v.is_empty() || v.eq_ignore_ascii_case("off") => return None,
         Some(v) => v,
     };

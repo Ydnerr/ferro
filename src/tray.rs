@@ -207,8 +207,8 @@ fn tooltip_song(song: &str) -> String {
 /// 127 characters (UTF-16 ones), so a long one ends in "…" there instead.
 #[cfg(any(not(target_os = "linux"), test))]
 fn tooltip(song: Option<&str>) -> String {
-    let Some(song) = song else { return "Aeri".to_owned() };
-    cut(&format!("Aeri\n{song}"), 127, |g| g.encode_utf16().count())
+    let Some(song) = song else { return crate::NAME.to_owned() };
+    cut(&format!("{}\n{song}", crate::NAME), 127, |g| g.encode_utf16().count())
 }
 
 /// The song line at the top of the menu. The menu is as wide as its widest item, so a
@@ -428,7 +428,7 @@ mod desktop {
         let (w, h) = png.dimensions();
         let icon = TrayIconBuilder::new()
             .with_icon(tray_icon::Icon::from_rgba(png.clone().into_raw(), w, h)?)
-            .with_tooltip("Aeri")
+            .with_tooltip(crate::NAME)
             .with_menu(Box::new(menu))
             .with_menu_on_left_click(false)
             .build()?;
@@ -491,7 +491,7 @@ impl ksni::Tray for LinuxTray {
     }
 
     fn title(&self) -> String {
-        "Aeri".to_owned()
+        crate::NAME.to_owned()
     }
 
     fn icon_pixmap(&self) -> Vec<ksni::Icon> {
@@ -500,7 +500,7 @@ impl ksni::Tray for LinuxTray {
 
     fn tool_tip(&self) -> ksni::ToolTip {
         ksni::ToolTip {
-            title: "Aeri".to_owned(),
+            title: crate::NAME.to_owned(),
             description: self.now.song.as_deref().map(tooltip_song).unwrap_or_default(),
             ..Default::default()
         }

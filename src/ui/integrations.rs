@@ -744,7 +744,7 @@ fn window_title(song: Option<(&str, String)>) -> String {
     match song {
         Some((title, artist)) if !artist.is_empty() => format!("{title} – {artist}"),
         Some((title, _)) if !title.is_empty() => title.to_owned(),
-        _ => "Aeri".to_owned(),
+        _ => crate::NAME.to_owned(),
     }
 }
 
