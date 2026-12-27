@@ -123,32 +123,21 @@ pub fn end_native_input_frame() {
     }
 }
 
-pub fn poll_native_input(field: egui::Id, rect: egui::Rect) -> (Option<String>, bool, bool) {
-    let (res, moved) = {
-        let Ok(mut st) = NATIVE_INPUT.lock() else { return (None, false, false) };
-        if st.field != Some(field) {
-            return (None, false, false);
-        }
-        st.seen = true;
-        let moved = st.rect.is_some_and(|r| {
-            (r.left() - rect.left()).abs() > 8.0
-                || (r.top() - rect.top()).abs() > 8.0
-                || (r.width() - rect.width()).abs() > 8.0
-        });
-        let text = st.text.take();
-        let submitted = std::mem::take(&mut st.submitted);
-        let closed = std::mem::take(&mut st.closed);
-        if submitted || closed {
-            st.field = None;
-            st.rect = None;
-            st.seen = false;
-        }
-        ((text, submitted, closed), moved)
-    };
-    if moved {
-        close_native_input();
+pub fn poll_native_input(field: egui::Id, _rect: egui::Rect) -> (Option<String>, bool, bool) {
+    let Ok(mut st) = NATIVE_INPUT.lock() else { return (None, false, false) };
+    if st.field != Some(field) {
+        return (None, false, false);
     }
-    res
+    st.seen = true;
+    let text = st.text.take();
+    let submitted = std::mem::take(&mut st.submitted);
+    let closed = std::mem::take(&mut st.closed);
+    if submitted || closed {
+        st.field = None;
+        st.rect = None;
+        st.seen = false;
+    }
+    (text, submitted, closed)
 }
 
 #[unsafe(no_mangle)]

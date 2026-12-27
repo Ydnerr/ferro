@@ -337,25 +337,29 @@ public final class AeriActivity extends NativeActivity {
             hideNativeInput(false);
             nativeSubmitted = false;
 
-            int width = Math.max(180, cfg.optInt("w", 300));
-            int height = Math.max(72, cfg.optInt("h", 96));
+            float density = getResources().getDisplayMetrics().density;
+            int screenW = getResources().getDisplayMetrics().widthPixels;
+            int sideMargin = Math.round(12f * density);
+            int width = Math.max(200, screenW - sideMargin * 2);
+            int height = Math.round(46f * density);
+            int topY = Math.round(10f * density);
 
             EditText edit = new EditText(this);
             edit.setSingleLine(true);
             edit.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
             edit.setTextColor(Color.WHITE);
-            edit.setHintTextColor(Color.argb(145, 255, 255, 255));
+            edit.setHintTextColor(Color.argb(160, 255, 255, 255));
             edit.setTextSize(15f);
             edit.setGravity(Gravity.CENTER_VERTICAL);
             edit.setHorizontallyScrolling(true);
             edit.setTextIsSelectable(true);
             edit.setCursorVisible(true);
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(Color.argb(245, 38, 38, 42));
+            bg.setColor(Color.argb(255, 32, 32, 38));
             bg.setCornerRadius(height / 2f);
-            bg.setStroke(2, Color.argb(65, 255, 255, 255));
+            bg.setStroke(Math.max(1, Math.round(density)), Color.argb(85, 255, 255, 255));
             edit.setBackground(bg);
-            int padH = Math.round(18f * getResources().getDisplayMetrics().density);
+            int padH = Math.round(18f * density);
             edit.setPadding(padH, 0, padH, 0);
             edit.setHint(cfg.optString("hint", ""));
             String initial = cfg.optString("text", "");
@@ -403,11 +407,11 @@ public final class AeriActivity extends NativeActivity {
 
             Window win = dialog.getWindow();
             if (win != null) {
-                win.setGravity(Gravity.TOP | Gravity.LEFT);
-                win.setDimAmount(0f);
+                win.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+                win.setDimAmount(0.25f);
                 WindowManager.LayoutParams lp = win.getAttributes();
-                lp.x = Math.max(0, cfg.optInt("x", 0));
-                lp.y = Math.max(0, cfg.optInt("y", 0));
+                lp.x = 0;
+                lp.y = topY;
                 lp.width = width;
                 lp.height = height;
                 lp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
