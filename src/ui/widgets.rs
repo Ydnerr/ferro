@@ -1735,64 +1735,62 @@ pub fn right_click_menu<'a>(resp: &Response) -> egui::Popup<'a> {
         .at_pointer_fixed()
 }
 
-/// Long-press clipboard menu (Copy / Paste / Clear) for touch text inputs on Android.
-/// Returns `true` if `text` was modified.
+/// Copy and paste for a touch text box on Android. Returns `true` if `text` was modified.
 #[cfg(target_os = "android")]
 pub fn text_clipboard_menu(resp: &Response, text: &mut String) -> bool {
-    let ctx = &resp.ctx;
-    let lp_id = resp.id.with("clip-lp");
-    let (now, down, origin, pos) = ctx.input(|i| (
-        i.time,
-        i.pointer.primary_down(),
-        i.pointer.press_origin(),
-        i.pointer.interact_pos(),
-    ));
-    let mut open_cmd = None;
-    let holding = down
-        && origin.is_some_and(|o| resp.rect.contains(o))
-        && pos.zip(origin).is_some_and(|(p, o)| p.distance(o) <= 9.0);
-    if holding {
-        let (start, fired) = ctx.data_mut(|d| *d.get_temp_mut_or(lp_id, (now, false)));
-        let held = now - start;
-        if !fired && held >= 0.45 {
-            ctx.data_mut(|d| d.insert_temp(lp_id, (start, true)));
-            open_cmd = Some(egui::SetOpenCommand::Bool(true));
-        } else if !fired {
-            ctx.request_repaint_after(std::time::Duration::from_millis(50));
-        }
-    } else {
-        ctx.data_mut(|d| d.remove_temp::<(f64, bool)>(lp_id));
-    }
-
-    let mut changed = false;
-    menu_popup(resp)
-        .open_memory(open_cmd)
-        .at_pointer_fixed()
-        .show(|ui| {
-            menu_body(ui, 130.0);
-            if ui.add_enabled(!text.is_empty(), egui::Button::new("Salin").frame(false)).clicked() {
-                crate::android::clipboard_set(text);
-                ui.close();
-            }
-            if ui.add(egui::Button::new("Tempel").frame(false)).clicked() {
-                if let Some(clip) = crate::android::clipboard_get() {
-                    text.push_str(&clip.replace(['\r', '\n'], " "));
-                    changed = true;
-                }
-                ui.close();
-            }
-            if ui.add_enabled(!text.is_empty(), egui::Button::new("Hapus").frame(false)).clicked() {
-                text.clear();
-                changed = true;
-                ui.close();
-            }
-        });
-    changed
+    native_field(resp, text, false)
 }
 
 #[cfg(not(target_os = "android"))]
 pub fn text_clipboard_menu(_resp: &Response, _text: &mut String) -> bool {
     false
+}
+
+/// `text_clipboard_menu` for a password box.
+#[cfg(target_os = "android")]
+pub fn password_clipboard_menu(resp: &Response, text: &mut String) -> bool {
+    native_field(resp, text, true)
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn password_clipboard_menu(_resp: &Response, _text: &mut String) -> bool {
+    false
+}
+
+/// Types into Android's own box, which has the system's copy and paste. egui's box gives up
+/// its focus, so egui doesn't open and close the keyboard too. Whether the text changed.
+#[cfg(target_os = "android")]
+fn native_field(resp: &Response, text: &mut String, password: bool) -> bool {
+    let ctx = &resp.ctx;
+    if (resp.gained_focus() || resp.clicked()) && !crate::android::native_input_open(resp.id) {
+        let rect = resp.rect.expand2(vec2(10.0, 3.0));
+        let multiline = resp.rect.height() > 60.0;
+        crate::android::open_native_input_with(resp.id, rect, ctx.pixels_per_point(), text, "", password, multiline);
+        ctx.memory_mut(|m| m.surrender_focus(resp.id));
+    }
+    if !crate::android::native_input_open(resp.id) {
+        return false;
+    }
+    // What's typed there doesn't wake egui by itself.
+    ctx.request_repaint_after(std::time::Duration::from_millis(100));
+    let (new, submitted, _closed) = crate::android::poll_native_input(resp.id, resp.rect);
+    if submitted {
+        let pass = ctx.cumulative_pass_nr();
+        ctx.data_mut(|d| d.insert_temp(resp.id.with("native-enter"), pass));
+    }
+    match new {
+        Some(new) if new != *text => {
+            *text = new;
+            true
+        }
+        _ => false,
+    }
+}
+
+/// Whether Enter was pressed in the box, egui's or Android's.
+pub fn entered(ui: &Ui, resp: &Response) -> bool {
+    let native = ui.ctx().data(|d| d.get_temp::<u64>(resp.id.with("native-enter"))) == Some(ui.ctx().cumulative_pass_nr());
+    native || (resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)))
 }
 
 /// A right-click menu, in the theme's look.

@@ -69,6 +69,15 @@ static NATIVE_INPUT: std::sync::Mutex<NativeInputState> = std::sync::Mutex::new(
 });
 
 pub fn open_native_input(field: egui::Id, rect: egui::Rect, ppp: f32, text: &str, hint: &str) {
+    open_native_input_with(field, rect, ppp, text, hint, false, false);
+}
+
+/// Whether the native box is open for `field`.
+pub fn native_input_open(field: egui::Id) -> bool {
+    NATIVE_INPUT.lock().is_ok_and(|st| st.field == Some(field))
+}
+
+pub fn open_native_input_with(field: egui::Id, rect: egui::Rect, ppp: f32, text: &str, hint: &str, password: bool, multiline: bool) {
     if let Ok(mut st) = NATIVE_INPUT.lock() {
         *st = NativeInputState {
             field: Some(field),
@@ -87,6 +96,8 @@ pub fn open_native_input(field: egui::Id, rect: egui::Rect, ppp: f32, text: &str
         "h": (rect.height() * ppp).round() as i32,
         "text": text,
         "hint": hint,
+        "password": password,
+        "multiline": multiline,
     })
     .to_string();
     message("text_input", &payload);

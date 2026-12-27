@@ -441,7 +441,7 @@ impl App {
                         ui.add_space(8.0);
                         ui.label(egui::RichText::new(crate::tr!("dialog-private-desc")).font(theme::regular(12.5)).color(theme::text_faint()));
                         ui.add_space(24.0);
-                        let enter = name.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                        let enter = super::widgets::entered(ui, &name);
                         let (ok, _, cancel) = dialog_buttons(ui, crate::tr!("ui-create"), None, !title.trim().is_empty(), accent);
                         if (ok || enter) && !title.trim().is_empty() {
                             self.backend.request(Req::CreatePlaylist { title: title.trim().to_owned(), video_ids: tracks.iter().map(|t| t.id.clone()).collect() });
@@ -552,7 +552,7 @@ impl App {
         let enter = [Some(&r_title), Some(&r_artist), r_album.as_ref(), r_dur.as_ref()]
             .into_iter()
             .flatten()
-            .any(|r| r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)));
+            .any(|r| super::widgets::entered(ui, r));
         ui.add_space(16.0);
         let can_search = !d.searching && !d.title.trim().is_empty();
         let (search_clicked, import_clicked, cancel) = dialog_buttons(
@@ -855,7 +855,7 @@ pub(super) fn search_field(ui: &mut Ui, query: &mut String, height: f32) -> bool
             .align(egui::Align2::LEFT_CENTER)
             .desired_width(inner.width()),
     );
-    if ui.memory(|m| m.focused().is_none()) {
+    if !cfg!(target_os = "android") && ui.memory(|m| m.focused().is_none()) {
         edit.request_focus();
     }
     if super::widgets::text_clipboard_menu(&edit, query) {

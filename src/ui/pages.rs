@@ -3590,7 +3590,7 @@ fn settings_sources(app: &mut App, ui: &mut Ui) {
         // Not before the saved list is read: there'd be nothing to add it to.
         let ready = !checking && crate::sources::loaded() && !app.source_url.trim().is_empty();
         let field = super::text_field(ui, tr!("settings-source-address"), &mut app.source_url, false, "https://");
-        add = ready && field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        add = ready && super::widgets::entered(ui, &field);
         ui.add_space(10.0);
         ui.horizontal(|ui| {
             if checking {
@@ -5187,14 +5187,14 @@ fn settings_connections(app: &mut App, ui: &mut Ui) {
         // Shown with its row in a search.
         if app.listenbrainz_user.is_none() && filter_hit(&format!("ListenBrainz {desc}")) {
             let resp = super::text_field(ui, tr!("settings-user-token"), &mut app.listenbrainz_token, false, tr!("settings-listenbrainz-token-hint"));
-            connect |= typed && !busy && resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            connect |= typed && !busy && super::widgets::entered(ui, &resp);
             ui.horizontal(|ui| {
                 ui.hyperlink_to(widgets::ui_text(tr!("settings-listenbrainz-token-link"), theme::regular(12.5), if theme::light() { Color32::from_rgb(0, 102, 204) } else { Color32::from_rgb(62, 166, 255) }), "https://listenbrainz.org/settings/");
             });
 
             ui.add_space(12.0);
             let resp = super::text_field(ui, tr!("settings-listenbrainz-server"), &mut app.listenbrainz_server, false, tr!("settings-listenbrainz-server-hint"));
-            connect |= typed && !busy && resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            connect |= typed && !busy && super::widgets::entered(ui, &resp);
             ui.add_space(12.0);
         }
         if connect {

@@ -1091,7 +1091,7 @@ fn lobby(app: &mut App, ui: &mut Ui) {
             if edit.changed() || pasted {
                 app.jam.error = None;
             }
-            join_now |= edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            join_now |= super::widgets::entered(ui, &edit);
         });
         if join_now {
             let code = app.jam.code_input.clone();

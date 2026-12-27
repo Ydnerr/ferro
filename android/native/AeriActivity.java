@@ -344,21 +344,33 @@ public final class AeriActivity extends NativeActivity {
             int left = cfg.getInt("x");
             // A field low on the page moves up only as far as needed to stay above the keyboard.
             int maxTop = Math.round(getResources().getDisplayMetrics().heightPixels * 0.45f) - height;
-            int top = Math.min(cfg.getInt("y"), maxTop);
+            int top = cfg.getInt("y");
+            // A field the keyboard would cover gets its box docked under the status bar,
+            // rather than left floating over other fields.
+            if (top > maxTop) {
+                WindowInsets insets = getWindow().getDecorView().getRootWindowInsets();
+                top = (insets == null ? 0 : insets.getSystemWindowInsetTop()) + Math.round(8 * density);
+                left = Math.round(12 * density);
+                width = getResources().getDisplayMetrics().widthPixels - 2 * left;
+            }
+            boolean password = cfg.optBoolean("password", false);
+            boolean multiline = cfg.optBoolean("multiline", false);
 
             EditText edit = new EditText(this);
-            edit.setSingleLine(true);
-            edit.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+            edit.setSingleLine(!multiline);
+            if (multiline) edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+            else if (password) edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            edit.setImeOptions((multiline ? EditorInfo.IME_ACTION_NONE : EditorInfo.IME_ACTION_SEARCH) | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
             edit.setTextColor(Color.WHITE);
             edit.setHintTextColor(Color.argb(160, 255, 255, 255));
             edit.setTextSize(15f);
             edit.setGravity(Gravity.CENTER_VERTICAL);
-            edit.setHorizontallyScrolling(true);
+            edit.setHorizontallyScrolling(!multiline);
             edit.setLongClickable(true);
             edit.setCursorVisible(true);
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(Color.argb(255, 32, 32, 38));
-            bg.setCornerRadius(height / 2f);
+            bg.setCornerRadius(multiline ? 14 * density : height / 2f);
             bg.setStroke(Math.max(1, Math.round(density)), Color.argb(85, 255, 255, 255));
             edit.setBackground(bg);
             int padH = Math.round(18f * density);
@@ -394,6 +406,7 @@ public final class AeriActivity extends NativeActivity {
             });
 
             edit.setOnEditorActionListener((v, actionId, ev) -> {
+                if (multiline) return false;
                 if (actionId == EditorInfo.IME_ACTION_SEARCH
                     || actionId == EditorInfo.IME_ACTION_DONE
                     || actionId == EditorInfo.IME_ACTION_GO
