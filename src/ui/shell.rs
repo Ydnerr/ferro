@@ -3772,14 +3772,18 @@ pub fn toast(app: &mut App, ctx: &egui::Context) {
     // With animations off it's there from its first frame, not a frame later.
     let shown = if theme::anim_off() { 1.0 } else { theme::ease_out(age / theme::secs(0.25) as f32) };
     let t = shown * (1.0 - ((age - hold) / theme::secs(0.4) as f32).clamp(0.0, 1.0));
+    let swipe_id = egui::Id::unique("toast-swipe");
+    let mut swipe = ctx.data(|d| d.get_temp::<Vec2>(swipe_id)).unwrap_or(Vec2::ZERO);
+    let swipe_fade = (1.0 - swipe.x.abs() / 120.0).min(1.0 - swipe.y.max(0.0) / 60.0).clamp(0.0, 1.0);
+    let t = t * swipe_fade;
     let screen = ctx.content_rect();
     let over_bar = if crate::phone::narrow() { app.bar_height() - crate::phone::bottom() + 12.0 } else { 104.0 };
-    let (mut clicked, mut open, mut signs_in) = (false, false, false);
-    egui::Area::new(egui::Id::unique("toast"))
+    let (mut clicked, mut open, mut signs_in, mut dismissed) = (false, false, false, false);
+    let area_resp = egui::Area::new(egui::Id::unique("toast"))
         .order(egui::Order::Tooltip)
         .pivot(Align2::CENTER_BOTTOM)
         // Above the player bar; in the mini player, over the strip's middle.
-        .fixed_pos(Pos2::new(screen.center().x, if screen.height() < 200.0 { screen.center().y + 22.0 } else { screen.bottom() - over_bar } + 14.0 * (1.0 - t)))
+        .fixed_pos(Pos2::new(screen.center().x + swipe.x, if screen.height() < 200.0 { screen.center().y + 22.0 } else { screen.bottom() - over_bar } + 14.0 * (1.0 - t) + swipe.y.max(0.0)))
         .show(ctx, |ui| {
             ui.set_opacity(t);
             let glass = app.look().app.glass.toast.filter(|_| crate::shader::glass_ready());
@@ -3835,6 +3839,29 @@ pub fn toast(app: &mut App, ctx: &egui::Context) {
                     });
                 });
         });
+    let drag = ctx.input(|i| {
+        let down = i.pointer.primary_down();
+        let origin = i.pointer.press_origin();
+        let inside = origin.is_some_and(|o| area_resp.response.rect.expand(8.0).contains(o));
+        let delta = i.pointer.delta();
+        (down && inside, delta)
+    });
+    if drag.0 {
+        swipe += drag.1;
+        if swipe.x.abs() > 55.0 || swipe.y > 28.0 {
+            dismissed = true;
+            swipe = Vec2::ZERO;
+        }
+        ctx.data_mut(|d| d.insert_temp(swipe_id, swipe));
+        ctx.request_repaint();
+    } else if swipe != Vec2::ZERO {
+        swipe = Vec2::ZERO;
+        ctx.data_mut(|d| d.remove_temp::<Vec2>(swipe_id));
+    }
+    if dismissed {
+        app.toast = None;
+        return;
+    }
     if clicked {
         app.actions.push(Action::Undo);
     }

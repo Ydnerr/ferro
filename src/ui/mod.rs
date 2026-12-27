@@ -2523,8 +2523,8 @@ impl App {
     /// How long the toast stays before it fades: long enough to reach its Undo or Open
     /// folder, if it has one.
     fn toast_hold(&self) -> f32 {
-        let secs = self.look().app.toast_look.secs.max(1.5);
-        if self.undo.is_some() || self.shown_folder().is_some() || self.toast_signs_in() { secs.max(7.0) } else { secs }
+        let secs = self.look().app.toast_look.secs.clamp(1.5, 2.5);
+        if self.undo.is_some() || self.shown_folder().is_some() || self.toast_signs_in() { 3.5 } else { secs }
     }
 
     /// Settings › Storage's Clear cache, once asked. An update that's downloading or

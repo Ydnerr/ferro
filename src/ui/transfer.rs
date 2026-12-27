@@ -956,33 +956,60 @@ fn running(app: &mut App, ui: &mut Ui, _now: f64) {
     let paused = job.paused;
     // Searching is done and some songs need a look: they wait until the user starts on them.
     let to_check = (job.phase == Phase::Review).then(|| job.doubts.iter().filter(|d| d.decision.is_none()).count());
-    ui.horizontal(|ui| {
-        ui.vertical(|ui| {
-            ui.set_width((ui.available_width() - if to_check.is_some() { 400.0 } else { 230.0 }).max(200.0));
-            ui.add_space(4.0);
-            ui.label(RichText::new(&title).font(theme::bold(28.0)).color(theme::text()));
-            ui.add_space(2.0);
-            dim(
-                ui,
-                if to_check.is_some() {
-                    crate::tr!("transfer-review-ready")
-                } else {
-                    crate::tr!("transfer-progress-background")
-                },
-            );
-        });
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            cancel = pill(ui, crate::tr!("ui-cancel"), None, false).clicked();
-            ui.add_space(8.0);
+    let narrow = crate::phone::on() || ui.available_width() < 600.0;
+    if narrow {
+        ui.add_space(4.0);
+        ui.label(RichText::new(&title).font(theme::bold(24.0)).color(theme::text()));
+        ui.add_space(4.0);
+        dim(
+            ui,
+            if to_check.is_some() {
+                crate::tr!("transfer-review-ready")
+            } else {
+                crate::tr!("transfer-progress-background")
+            },
+        );
+        ui.add_space(10.0);
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
             match to_check {
                 Some(n) => {
                     let label = crate::tr!("transfer-check-count", count = fmt_n(n));
-                    check = big_button(ui, &label, accent, true, 220.0);
+                    check = big_button(ui, &label, accent, true, 180.0);
                 }
                 None => pause = pill(ui, if paused { crate::tr!("transfer-resume") } else { crate::tr!("ui-pause") }, None, false).clicked(),
             }
+            cancel = pill(ui, crate::tr!("ui-cancel"), None, false).clicked();
         });
-    });
+    } else {
+        ui.horizontal(|ui| {
+            ui.vertical(|ui| {
+                ui.set_width((ui.available_width() - if to_check.is_some() { 400.0 } else { 230.0 }).max(200.0));
+                ui.add_space(4.0);
+                ui.label(RichText::new(&title).font(theme::bold(28.0)).color(theme::text()));
+                ui.add_space(2.0);
+                dim(
+                    ui,
+                    if to_check.is_some() {
+                        crate::tr!("transfer-review-ready")
+                    } else {
+                        crate::tr!("transfer-progress-background")
+                    },
+                );
+            });
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                cancel = pill(ui, crate::tr!("ui-cancel"), None, false).clicked();
+                ui.add_space(8.0);
+                match to_check {
+                    Some(n) => {
+                        let label = crate::tr!("transfer-check-count", count = fmt_n(n));
+                        check = big_button(ui, &label, accent, true, 220.0);
+                    }
+                    None => pause = pill(ui, if paused { crate::tr!("transfer-resume") } else { crate::tr!("ui-pause") }, None, false).clicked(),
+                }
+            });
+        });
+    }
     ui.add_space(16.0);
     if !app.xfer.pending.is_empty() {
         dim(ui, &crate::tr!("transfer-batch-pending", count = app.xfer.pending.len()));
@@ -1287,24 +1314,40 @@ fn review(app: &mut App, ui: &mut Ui) {
     let mut finish = false;
     let mut list = false;
     ui.horizontal(|ui| {
-        ui.vertical(|ui| {
-            ui.set_width((ui.available_width() - 300.0).max(200.0));
+        let narrow = crate::phone::on() || ui.available_width() < 600.0;
+        let title = match left {
+            0 => crate::tr!("transfer-reviewed").to_owned(),
+            n => crate::tr!("transfer-check-count", count = fmt_n(n)),
+        };
+        if narrow {
             ui.add_space(4.0);
-            let title = match left {
-                0 => crate::tr!("transfer-reviewed").to_owned(),
-                n => crate::tr!("transfer-check-count", count = fmt_n(n)),
-            };
-            ui.label(RichText::new(title).font(theme::bold(28.0)).color(theme::text()));
-            ui.add_space(2.0);
+            ui.label(RichText::new(title).font(theme::bold(24.0)).color(theme::text()));
+            ui.add_space(4.0);
             dim(ui, crate::tr!("transfer-review-intro"));
-        });
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            finish = pill(ui, crate::tr!("transfer-keep-rest"), None, false).clicked();
-            ui.add_space(8.0);
-            if pill(ui, crate::tr!("transfer-all-songs"), Some(icon::CHEVRON_LEFT), false).on_hover_text(crate::tr!("transfer-back-matches")).clicked() {
-                list = true;
-            }
-        });
+            ui.add_space(10.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
+                if pill(ui, crate::tr!("transfer-all-songs"), Some(icon::CHEVRON_LEFT), false).on_hover_text(crate::tr!("transfer-back-matches")).clicked() {
+                    list = true;
+                }
+                finish = pill(ui, crate::tr!("transfer-keep-rest"), None, false).clicked();
+            });
+        } else {
+            ui.vertical(|ui| {
+                ui.set_width((ui.available_width() - 300.0).max(200.0));
+                ui.add_space(4.0);
+                ui.label(RichText::new(title).font(theme::bold(28.0)).color(theme::text()));
+                ui.add_space(2.0);
+                dim(ui, crate::tr!("transfer-review-intro"));
+            });
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                finish = pill(ui, crate::tr!("transfer-keep-rest"), None, false).clicked();
+                ui.add_space(8.0);
+                if pill(ui, crate::tr!("transfer-all-songs"), Some(icon::CHEVRON_LEFT), false).on_hover_text(crate::tr!("transfer-back-matches")).clicked() {
+                    list = true;
+                }
+            });
+        }
     });
     ui.add_space(12.0);
     let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), 6.0), Sense::hover());
@@ -1415,12 +1458,18 @@ fn review(app: &mut App, ui: &mut Ui) {
                 let (line, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
                 ui.painter().rect_filled(line, 0.0, theme::glass_panel(0.10));
                 ui.add_space(12.0);
-                ui.horizontal(|ui| {
+                if crate::phone::on() || ui.available_width() < 520.0 {
                     ui.label(RichText::new(crate::tr!("transfer-pick-youtube-match").to_uppercase()).font(theme::bold(11.5)).color(theme::text_faint()));
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        search = pill(ui, crate::tr!("transfer-search-youtube"), Some(icon::SEARCH), false).on_hover_text(crate::tr!("transfer-find-yourself")).clicked();
+                    ui.add_space(6.0);
+                    search = pill(ui, crate::tr!("transfer-search-youtube"), Some(icon::SEARCH), false).on_hover_text(crate::tr!("transfer-find-yourself")).clicked();
+                } else {
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(crate::tr!("transfer-pick-youtube-match").to_uppercase()).font(theme::bold(11.5)).color(theme::text_faint()));
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            search = pill(ui, crate::tr!("transfer-search-youtube"), Some(icon::SEARCH), false).on_hover_text(crate::tr!("transfer-find-yourself")).clicked();
+                        });
                     });
-                });
+                }
                 ui.add_space(8.0);
                 // A fixed height, the same for every song, so the buttons under the list stay
                 // put; longer lists scroll inside it.
@@ -1776,32 +1825,61 @@ fn done_header(ui: &mut Ui, result: &CompletedTransfer, accent: Color32, actions
         Dest::Liked => format!("{} · {time}", numbered(crate::tr!("transfer-liked"), sum.added)),
         Dest::Playlist(_) => format!("{} · {} · {time}", numbered(crate::tr!("transfer-private-playlists"), sum.playlists.len()), numbered(crate::tr!("nav-songs"), sum.added)),
     };
-    ui.horizontal(|ui| {
-        let (img, _) = ui.allocate_exact_size(vec2(120.0, 120.0), Sense::hover());
-        if result.dest == Dest::Liked {
-            ui.painter().rect_filled(img, theme::corner(10.0), Color32::from_rgb(80, 56, 200));
-            widgets::heart(ui, img.center(), 48.0, 1.0, Color32::WHITE, Color32::WHITE);
-        } else {
-            paint_cover(ui, img, &result.cover, 10.0, 1.0);
-        }
-        ui.add_space(18.0);
-        ui.vertical(|ui| {
-            ui.set_width((ui.available_width() - 330.0).max(200.0));
-            ui.add_space(22.0);
-            ui.label(RichText::new(crate::tr!("transfer-complete").to_uppercase()).font(theme::bold(13.0)).color(accent));
-            ui.add_space(2.0);
-            ui.label(RichText::new(title).font(theme::bold(32.0)).color(theme::text()));
-            ui.add_space(2.0);
-            ui.label(RichText::new(&line).font(theme::regular(14.0)).color(theme::text_dim()));
+    let narrow = crate::phone::on() || ui.available_width() < 600.0;
+    if narrow {
+        ui.horizontal(|ui| {
+            let (img, _) = ui.allocate_exact_size(vec2(84.0, 84.0), Sense::hover());
+            if result.dest == Dest::Liked {
+                ui.painter().rect_filled(img, theme::corner(10.0), Color32::from_rgb(80, 56, 200));
+                widgets::heart(ui, img.center(), 36.0, 1.0, Color32::WHITE, Color32::WHITE);
+            } else {
+                paint_cover(ui, img, &result.cover, 10.0, 1.0);
+            }
+            ui.add_space(12.0);
+            ui.vertical(|ui| {
+                ui.label(RichText::new(crate::tr!("transfer-complete").to_uppercase()).font(theme::bold(12.0)).color(accent));
+                ui.add_space(2.0);
+                ui.label(RichText::new(title).font(theme::bold(22.0)).color(theme::text()));
+                ui.add_space(2.0);
+                ui.label(RichText::new(&line).font(theme::regular(13.0)).color(theme::text_dim()));
+            });
         });
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            another = pill(ui, crate::tr!("transfer-another"), None, false).clicked();
-            ui.add_space(8.0);
+        ui.add_space(12.0);
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
             if sum.playlists.len() <= 1 {
                 done_links(ui, result, actions);
             }
+            another = pill(ui, crate::tr!("transfer-another"), None, false).clicked();
         });
-    });
+    } else {
+        ui.horizontal(|ui| {
+            let (img, _) = ui.allocate_exact_size(vec2(120.0, 120.0), Sense::hover());
+            if result.dest == Dest::Liked {
+                ui.painter().rect_filled(img, theme::corner(10.0), Color32::from_rgb(80, 56, 200));
+                widgets::heart(ui, img.center(), 48.0, 1.0, Color32::WHITE, Color32::WHITE);
+            } else {
+                paint_cover(ui, img, &result.cover, 10.0, 1.0);
+            }
+            ui.add_space(18.0);
+            ui.vertical(|ui| {
+                ui.set_width((ui.available_width() - 330.0).max(200.0));
+                ui.add_space(22.0);
+                ui.label(RichText::new(crate::tr!("transfer-complete").to_uppercase()).font(theme::bold(13.0)).color(accent));
+                ui.add_space(2.0);
+                ui.label(RichText::new(title).font(theme::bold(32.0)).color(theme::text()));
+                ui.add_space(2.0);
+                ui.label(RichText::new(&line).font(theme::regular(14.0)).color(theme::text_dim()));
+            });
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                another = pill(ui, crate::tr!("transfer-another"), None, false).clicked();
+                ui.add_space(8.0);
+                if sum.playlists.len() <= 1 {
+                    done_links(ui, result, actions);
+                }
+            });
+        });
+    }
     if sum.playlists.len() > 1 {
         ui.horizontal_wrapped(|ui| done_links(ui, result, actions));
     }
@@ -1857,15 +1935,22 @@ fn done_missed(ui: &mut Ui, missed: &[(Track, NotAdded)], copy: &mut Option<Stri
                 let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 56.0), Sense::hover());
                 let img = Rect::from_min_size(pos2(rect.left() + 4.0, rect.center().y - 18.0), vec2(36.0, 36.0));
                 paint_cover(ui, img, &spotify_thumbs(&t.art), 4.0, 1.0);
-                let tw = rect.width() - 340.0;
+                let narrow = crate::phone::on() || rect.width() < 520.0;
+                let tw = (rect.width() - if narrow { 150.0 } else { 340.0 }).max(80.0);
                 text_at(ui, pos2(img.right() + 12.0, rect.top() + 9.0), &t.name, theme::semibold(13.5), theme::text(), tw);
-                text_at(ui, pos2(img.right() + 12.0, rect.top() + 29.0), &t.artist_line(), theme::regular(12.0), theme::text_dim(), tw);
+                if narrow {
+                    text_at(ui, pos2(img.right() + 12.0, rect.top() + 29.0), why.label(), theme::regular(12.0), theme::text_dim(), tw);
+                } else {
+                    text_at(ui, pos2(img.right() + 12.0, rect.top() + 29.0), &t.artist_line(), theme::regular(12.0), theme::text_dim(), tw);
+                }
                 let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::right_to_left(egui::Align::Center)));
                 if pill(&mut child, crate::tr!("settings-search"), Some(icon::SEARCH), false).clicked() {
                     *search = Some(format!("{} {}", t.name, t.artist_line()));
                 }
-                child.add_space(14.0);
-                child.label(RichText::new(why.label()).font(theme::regular(13.0)).color(theme::text_dim()));
+                if !narrow {
+                    child.add_space(14.0);
+                    child.label(RichText::new(why.label()).font(theme::regular(13.0)).color(theme::text_dim()));
+                }
             });
         });
     }
@@ -2098,6 +2183,26 @@ pub fn poll(app: &mut App, ctx: &egui::Context, now: f64) {
     match &phase {
         Some(Phase::Review) if !on_page => app.toast(crate::tr!("transfer-review-notice", count = fmt_n(doubts))),
         Some(Phase::Done) => {
+            // Show newly created playlist(s) right away in Koleksi › Playlist while refreshing from server.
+            if let Some(last) = app.xfer.completed.last()
+                && let Dest::Playlist(title) = &last.dest
+                && let Some(lib) = &mut app.library
+            {
+                for id in &last.summary.playlists {
+                    let exists = lib.playlists.iter().any(|c| matches!(&c.target, Target::Playlist(pid) if pid == id));
+                    if !exists {
+                        lib.playlists.insert(0, Card {
+                            title: title.clone(),
+                            subtitle: numbered(crate::tr!("nav-songs"), last.summary.added),
+                            thumbs: last.cover.clone(),
+                            target: Target::Playlist(id.clone()),
+                            round: false,
+                            links: Vec::new(),
+                            album: None,
+                        });
+                    }
+                }
+            }
             // Liked Music and the sidebar's playlists changed.
             app.request_library();
             app.request_liked(true);
