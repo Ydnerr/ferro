@@ -2191,7 +2191,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context, now: f64) {
                 for id in &last.summary.playlists {
                     let exists = lib.playlists.iter().any(|c| matches!(&c.target, Target::Playlist(pid) if pid == id));
                     if !exists {
-                        lib.playlists.insert(0, Card {
+                        lib.playlists.insert(0, crate::model::Card {
                             title: title.clone(),
                             subtitle: numbered(crate::tr!("nav-songs"), last.summary.added),
                             thumbs: last.cover.clone(),

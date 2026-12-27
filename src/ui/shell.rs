@@ -3855,7 +3855,6 @@ pub fn toast(app: &mut App, ctx: &egui::Context) {
         ctx.data_mut(|d| d.insert_temp(swipe_id, swipe));
         ctx.request_repaint();
     } else if swipe != Vec2::ZERO {
-        swipe = Vec2::ZERO;
         ctx.data_mut(|d| d.remove_temp::<Vec2>(swipe_id));
     }
     if dismissed {
