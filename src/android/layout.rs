@@ -2,7 +2,9 @@
 #[derive(Default)]
 pub struct Layout {
     pub portrait: bool,
+    initialized: bool,
     landscape_zoom: Option<f32>,
+    portrait_zoom: Option<f32>,
     deferred: Vec<egui::Event>,
     origin: Option<egui::Pos2>,
     contact: Option<(egui::TouchId, egui::Pos2)>,
@@ -10,7 +12,11 @@ pub struct Layout {
 
 impl Layout {
     pub fn saved_zoom(&self, current: f32) -> f32 {
-        self.landscape_zoom.unwrap_or(current)
+        if self.portrait {
+            current
+        } else {
+            self.landscape_zoom.unwrap_or(current)
+        }
     }
 
     pub fn touched(&self) -> bool {
@@ -42,8 +48,6 @@ impl Layout {
                             self.contact = None;
                             self.deferred.clear();
                             ctx.stop_dragging();
-                            let start = self.origin.unwrap_or(pos);
-                            raw.events.push(Event::PointerMoved(start + egui::vec2(0., 12.)));
                             raw.events.push(Event::PointerButton {
                                 pos, button: egui::PointerButton::Primary, pressed: false,
                                 modifiers: egui::Modifiers::NONE,
@@ -112,22 +116,34 @@ impl Layout {
         // The IME and split screen can make a narrow phone wider than it is tall.
         let portrait = size.y > size.x || size.x < 540.0;
         let mut preferred = zoom;
-        if portrait != self.portrait {
+        if !self.initialized {
+            self.initialized = true;
+            self.portrait = portrait;
+            if portrait {
+                self.portrait_zoom = Some(zoom);
+            } else {
+                self.landscape_zoom = Some(zoom);
+            }
+        } else if portrait != self.portrait {
             self.portrait = portrait;
             if portrait {
                 self.landscape_zoom = Some(zoom);
-                preferred = 1.0;
+                preferred = self.portrait_zoom.unwrap_or(1.0);
             } else {
+                self.portrait_zoom = Some(zoom);
                 preferred = self.landscape_zoom.take().unwrap_or(1.0);
             }
+        } else if portrait {
+            self.portrait_zoom = Some(zoom);
         }
         // Work in density-independent points and keep the keyboard from shrinking the UI.
-        let fit = if portrait {
-            size.x / 360.0
+        // In portrait, honor the user's chosen zoom (up to 200%) instead of capping at size.x / 360.
+        let target = if portrait {
+            preferred.clamp(0.75, 2.0)
         } else {
-            (size.x / crate::MIN_SIZE[0]).min(size.y / crate::MIN_SIZE[1])
+            let fit = (size.x / crate::MIN_SIZE[0]).min(size.y / crate::MIN_SIZE[1]);
+            preferred.min(fit)
         };
-        let target = preferred.min(fit);
         if (target - zoom).abs() > 0.001 {
             ctx.set_zoom_factor(target);
         }

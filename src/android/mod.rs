@@ -41,6 +41,14 @@ pub fn message(action: &str, value: &str) {
     if let Err(e) = request(action, value) { log::warn!("Android {action}: {e}"); }
 }
 
+pub fn clipboard_set(text: &str) {
+    message("clipboard_set", text);
+}
+
+pub fn clipboard_get() -> Option<String> {
+    request("clipboard_get", "").ok().filter(|s| !s.is_empty())
+}
+
 /// A text box that asks for its focus again, as each tap on it does, has egui close the keyboard
 /// and open it, to end what's being composed. Android may leave it closed, and nothing is
 /// composed here: only open it.
@@ -129,7 +137,8 @@ pub fn note_frame(moves: Option<bool>, drew: f32) {
 /// egui's, whose half a second at any speed is iOS's.
 pub fn fling(ctx: &egui::Context) {
     let speed = ctx.input(|i| i.pointer.velocity().length());
-    ctx.all_styles_mut(|s| s.spacing.scroll.kinetic.decay_time = 0.1616 * (speed / 778.35).powf(0.7363));
+    let decay = (0.1616 * (speed / 778.35).powf(0.7363)).clamp(0.12, 0.45);
+    ctx.all_styles_mut(|s| s.spacing.scroll.kinetic.decay_time = decay);
 }
 
 mod layout;

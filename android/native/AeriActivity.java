@@ -117,6 +117,31 @@ public final class AeriActivity extends NativeActivity {
             case "media":
                 runOnUiThread(() -> PlayerService.update(this, value));
                 return "";
+            case "clipboard_set":
+                runOnUiThread(() -> {
+                    ClipboardManager cm = getSystemService(ClipboardManager.class);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Ferro", value));
+                });
+                return "";
+            case "clipboard_get": {
+                ArrayBlockingQueue<String> clip = new ArrayBlockingQueue<>(1);
+                runOnUiThread(() -> {
+                    String text = "";
+                    try {
+                        ClipboardManager cm = getSystemService(ClipboardManager.class);
+                        if (cm != null && cm.hasPrimaryClip()) {
+                            ClipData data = cm.getPrimaryClip();
+                            if (data != null && data.getItemCount() > 0) {
+                                CharSequence cs = data.getItemAt(0).coerceToText(this);
+                                if (cs != null) text = cs.toString();
+                            }
+                        }
+                    } catch (RuntimeException ignored) {}
+                    clip.offer(text);
+                });
+                try { return clip.take(); }
+                catch (InterruptedException e) { Thread.currentThread().interrupt(); return ""; }
+            }
         }
         synchronized (serial) {
             ArrayBlockingQueue<String> queue = new ArrayBlockingQueue<>(1);

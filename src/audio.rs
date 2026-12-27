@@ -2114,6 +2114,12 @@ fn run(
     events: Sender<AudioEvent>,
     wake: impl Fn(),
 ) {
+    #[cfg(target_os = "android")]
+    // SAFETY: raises only this audio thread's priority above the UI thread (-8) so scrolling
+    // and animations cannot starve playback.
+    unsafe {
+        libc::setpriority(libc::PRIO_PROCESS, 0, -10);
+    }
     // An open device costs CPU even while silent, and keeps Windows awake: it waits for
     // the first song, as after `IDLE_CLOSE`.
     let (mut output, found) = Output::new(device);
