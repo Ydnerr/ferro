@@ -3,11 +3,17 @@ package app.aerimusic.android;
 import android.app.*;
 import android.content.*;
 import android.database.Cursor;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.*;
 import android.os.*;
 import android.provider.OpenableColumns;
 import android.system.Os;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.*;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.webkit.*;
 import android.widget.*;
 import java.io.*;
@@ -15,9 +21,14 @@ import java.util.concurrent.*;
 import org.json.*;
 
 public final class AeriActivity extends NativeActivity {
+    // 0 = text changed, 1 = submit, 2 = closed/unfocused
+    static native void nativeTextInput(int event, String text);
     private final Object serial = new Object();
     private volatile ArrayBlockingQueue<String> pending;
     private Dialog browser;
+    private FrameLayout inputOverlay;
+    private EditText nativeInput;
+    private boolean nativeUpdating;
     private final ExecutorService copies = Executors.newSingleThreadExecutor();
 
     @Override public void onCreate(Bundle state) {
@@ -142,6 +153,9 @@ public final class AeriActivity extends NativeActivity {
                 try { return clip.take(); }
                 catch (InterruptedException e) { Thread.currentThread().interrupt(); return ""; }
             }
+            case "text_input":
+                runOnUiThread(() -> handleTextInput(value));
+                return "";
         }
         synchronized (serial) {
             ArrayBlockingQueue<String> queue = new ArrayBlockingQueue<>(1);
@@ -293,6 +307,96 @@ public final class AeriActivity extends NativeActivity {
         view.loadUrl(lyrics ? challenge : google ?
             "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F" :
             "https://accounts.spotify.com/en/login?continue=https%3A%2F%2Fopen.spotify.com%2F");
+    }
+
+    private void hideNativeInput(boolean notifyRust) {
+        if (nativeInput == null) return;
+        InputMethodManager imm = getSystemService(InputMethodManager.class);
+        if (imm != null) imm.hideSoftInputFromWindow(nativeInput.getWindowToken(), 0);
+        String text = nativeInput.getText() == null ? "" : nativeInput.getText().toString();
+        nativeInput.setVisibility(View.GONE);
+        if (inputOverlay != null) inputOverlay.setVisibility(View.GONE);
+        if (notifyRust) nativeTextInput(2, text);
+    }
+
+    private void handleTextInput(String raw) {
+        try {
+            JSONObject cfg = new JSONObject(raw);
+            if (!cfg.optBoolean("show", false)) {
+                hideNativeInput(false);
+                return;
+            }
+            if (inputOverlay == null) {
+                inputOverlay = new FrameLayout(this);
+                inputOverlay.setVisibility(View.GONE);
+                inputOverlay.setOnClickListener(v -> hideNativeInput(true));
+                addContentView(inputOverlay, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            }
+            if (nativeInput == null) {
+                nativeInput = new EditText(this);
+                nativeInput.setSingleLine(true);
+                nativeInput.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+                nativeInput.setTextColor(Color.WHITE);
+                nativeInput.setHintTextColor(Color.argb(145, 255, 255, 255));
+                nativeInput.setTextSize(15f);
+                nativeInput.setGravity(Gravity.CENTER_VERTICAL);
+                nativeInput.setHorizontallyScrolling(true);
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(Color.argb(245, 28, 28, 34));
+                bg.setCornerRadius(24f);
+                bg.setStroke(2, Color.argb(55, 255, 255, 255));
+                nativeInput.setBackground(bg);
+                int padH = Math.round(16f * getResources().getDisplayMetrics().density);
+                nativeInput.setPadding(padH, 0, padH, 0);
+                nativeInput.addTextChangedListener(new TextWatcher() {
+                    @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                    @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+                    @Override public void afterTextChanged(Editable s) {
+                        if (!nativeUpdating) nativeTextInput(0, s == null ? "" : s.toString());
+                    }
+                });
+                nativeInput.setOnEditorActionListener((v, actionId, ev) -> {
+                    if (actionId == EditorInfo.IME_ACTION_SEARCH
+                        || actionId == EditorInfo.IME_ACTION_DONE
+                        || actionId == EditorInfo.IME_ACTION_GO
+                        || (ev != null && ev.getKeyCode() == KeyEvent.KEYCODE_ENTER && ev.getAction() == KeyEvent.ACTION_DOWN)) {
+                        String text = nativeInput.getText() == null ? "" : nativeInput.getText().toString();
+                        nativeTextInput(1, text);
+                        hideNativeInput(false);
+                        return true;
+                    }
+                    return false;
+                });
+                nativeInput.setOnFocusChangeListener((v, hasFocus) -> {
+                    if (!hasFocus && nativeInput.getVisibility() == View.VISIBLE) {
+                        hideNativeInput(true);
+                    }
+                });
+                inputOverlay.addView(nativeInput);
+            }
+            int x = Math.max(0, cfg.optInt("x", 0));
+            int y = Math.max(0, cfg.optInt("y", 0));
+            int w = Math.max(120, cfg.optInt("w", 300));
+            int h = Math.max(60, cfg.optInt("h", 96));
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, h);
+            lp.leftMargin = x;
+            lp.topMargin = y;
+            nativeInput.setLayoutParams(lp);
+            nativeInput.setHint(cfg.optString("hint", ""));
+            String text = cfg.optString("text", "");
+            nativeUpdating = true;
+            nativeInput.setText(text);
+            nativeInput.setSelection(text.length());
+            nativeUpdating = false;
+            inputOverlay.setVisibility(View.VISIBLE);
+            nativeInput.setVisibility(View.VISIBLE);
+            nativeInput.requestFocus();
+            InputMethodManager imm = getSystemService(InputMethodManager.class);
+            if (imm != null) imm.showSoftInput(nativeInput, InputMethodManager.SHOW_IMPLICIT);
+        } catch (JSONException | RuntimeException e) {
+            android.util.Log.w("text_input", "Native input overlay error", e);
+        }
     }
 
     @Override protected void onDestroy() {

@@ -1506,8 +1506,33 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
         if field.clicked() || ui.input(|i| i.modifiers.command && !i.modifiers.shift && i.key_pressed(egui::Key::F)) {
             edit.request_focus();
         }
-        let clip_changed = widgets::text_clipboard_menu(&edit, &mut app.search_text);
-        if edit.changed() || clip_changed {
+        #[cfg(target_os = "android")]
+        let native_changed = {
+            if edit.gained_focus() || field.clicked() {
+                crate::android::open_native_input(edit.id, rect, ui.ctx().pixels_per_point(), &app.search_text, hint);
+                ui.ctx().memory_mut(|m| m.surrender_focus(edit.id));
+            }
+            let (new_text, submitted, _closed) = crate::android::poll_native_input(edit.id);
+            let mut changed = false;
+            if let Some(t) = new_text && t != app.search_text {
+                app.search_text = t;
+                changed = true;
+            }
+            if submitted {
+                let q = app.search_text.trim().to_owned();
+                if let Some(link) = link::parse(&q) {
+                    app.actions.push(Action::OpenLink(link, false));
+                } else if !q.is_empty() {
+                    app.suggestions = Default::default();
+                    app.actions.push(Action::Go(Page::Search(q)));
+                }
+            }
+            changed
+        };
+        #[cfg(not(target_os = "android"))]
+        let native_changed = false;
+        let clip_changed = if cfg!(target_os = "android") { false } else { widgets::text_clipboard_menu(&edit, &mut app.search_text) };
+        if edit.changed() || clip_changed || native_changed {
             app.suggest_sel = None;
             let now = ui.input(|i| i.time);
             app.suggest_due = Some(now + 0.22);

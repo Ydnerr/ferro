@@ -49,6 +49,70 @@ pub fn clipboard_get() -> Option<String> {
     request("clipboard_get", "").ok().filter(|s| !s.is_empty())
 }
 
+#[derive(Default)]
+struct NativeInputState {
+    field: Option<egui::Id>,
+    text: Option<String>,
+    submitted: bool,
+    closed: bool,
+}
+
+static NATIVE_INPUT: std::sync::Mutex<NativeInputState> = std::sync::Mutex::new(NativeInputState {
+    field: None,
+    text: None,
+    submitted: false,
+    closed: false,
+});
+
+pub fn open_native_input(field: egui::Id, rect: egui::Rect, ppp: f32, text: &str, hint: &str) {
+    if let Ok(mut st) = NATIVE_INPUT.lock() {
+        *st = NativeInputState { field: Some(field), text: None, submitted: false, closed: false };
+    }
+    let payload = serde_json::json!({
+        "show": true,
+        "x": (rect.left() * ppp).round() as i32,
+        "y": (rect.top() * ppp).round() as i32,
+        "w": (rect.width() * ppp).round() as i32,
+        "h": (rect.height() * ppp).round() as i32,
+        "text": text,
+        "hint": hint,
+    })
+    .to_string();
+    message("text_input", &payload);
+}
+
+pub fn poll_native_input(field: egui::Id) -> (Option<String>, bool, bool) {
+    let Ok(mut st) = NATIVE_INPUT.lock() else { return (None, false, false) };
+    if st.field != Some(field) {
+        return (None, false, false);
+    }
+    let text = st.text.take();
+    let submitted = std::mem::take(&mut st.submitted);
+    let closed = std::mem::take(&mut st.closed);
+    if submitted || closed {
+        st.field = None;
+    }
+    (text, submitted, closed)
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_aerimusic_android_AeriActivity_nativeTextInput(
+    mut env: jni::JNIEnv,
+    _: jni::objects::JClass,
+    event: i32,
+    text: jni::objects::JString,
+) {
+    let Ok(value) = env.get_string(&text).map(String::from) else { return };
+    if let Ok(mut st) = NATIVE_INPUT.lock() {
+        st.text = Some(value);
+        match event {
+            1 => st.submitted = true,
+            2 => st.closed = true,
+            _ => {}
+        }
+    }
+}
+
 /// A text box that asks for its focus again, as each tap on it does, has egui close the keyboard
 /// and open it, to end what's being composed. Android may leave it closed, and nothing is
 /// composed here: only open it.

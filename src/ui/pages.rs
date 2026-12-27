@@ -3173,6 +3173,18 @@ fn settings_search(app: &mut App, ui: &mut Ui) {
             .align(Align2::LEFT_CENTER)
             .desired_width(inner.width()),
     ).accessible_name(hint);
+    #[cfg(target_os = "android")]
+    {
+        if edit.gained_focus() || field.clicked() {
+            crate::android::open_native_input(edit.id, rect, ui.ctx().pixels_per_point(), &app.settings_query, hint);
+            ui.ctx().memory_mut(|m| m.surrender_focus(edit.id));
+        }
+        let (new_text, _submitted, _closed) = crate::android::poll_native_input(edit.id);
+        if let Some(t) = new_text {
+            app.settings_query = t;
+        }
+    }
+    #[cfg(not(target_os = "android"))]
     let _ = widgets::text_clipboard_menu(&edit, &mut app.settings_query);
     if clearable {
         let x = Rect::from_center_size(pos2(rect.right() - 17.0, rect.center().y), Vec2::splat(24.0));
