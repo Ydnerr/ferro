@@ -817,7 +817,7 @@ fn field(ui: &mut Ui, rect: Rect, text: &mut String, hint: &str, salt: &str) -> 
     let inner = rect.shrink2(vec2(16.0, 0.0));
     // The fill goes under the text, but how bright it is depends on the field's focus.
     let bg = ui.painter().add(egui::Shape::Noop);
-    let edit = ui.put(
+    let mut edit = ui.put(
         inner,
         egui::TextEdit::singleline(text)
             .id_salt(salt)
@@ -828,6 +828,9 @@ fn field(ui: &mut Ui, rect: Rect, text: &mut String, hint: &str, salt: &str) -> 
             .align(egui::Align2::LEFT_CENTER)
             .desired_width(inner.width()),
     );
+    if super::widgets::text_clipboard_menu(&edit, text) {
+        edit.mark_changed();
+    }
     let k = theme::anim_bool(ui.ctx(), edit.id.with("f"), edit.has_focus(), 0.15);
     ui.painter().set(bg, egui::Shape::rect_filled(rect, rect.height() / 2.0, theme::glass(0.10 + 0.04 * k)));
     ui.painter().rect_stroke(rect, rect.height() / 2.0, egui::Stroke::new(1.0, theme::glass(0.10 + 0.30 * k)), egui::StrokeKind::Inside);

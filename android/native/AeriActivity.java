@@ -354,7 +354,7 @@ public final class AeriActivity extends NativeActivity {
             edit.setTextSize(15f);
             edit.setGravity(Gravity.CENTER_VERTICAL);
             edit.setHorizontallyScrolling(true);
-            edit.setTextIsSelectable(true);
+            edit.setLongClickable(true);
             edit.setCursorVisible(true);
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(Color.argb(255, 32, 32, 38));
@@ -378,7 +378,7 @@ public final class AeriActivity extends NativeActivity {
                 }
             });
 
-            Dialog dialog = new Dialog(this, android.R.style.Theme_Translucent_NoTitleBar);
+            Dialog dialog = new Dialog(this, android.R.style.Theme_Material_NoActionBar);
             dialog.setContentView(edit);
             dialog.setCanceledOnTouchOutside(true);
             dialog.setOnDismissListener(d -> {
@@ -409,6 +409,7 @@ public final class AeriActivity extends NativeActivity {
 
             Window win = dialog.getWindow();
             if (win != null) {
+                win.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
                 win.setGravity(Gravity.TOP | Gravity.LEFT);
                 win.getDecorView().setPadding(0, 0, 0, 0);
                 win.setDimAmount(0f);

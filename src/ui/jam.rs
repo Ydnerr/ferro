@@ -1046,7 +1046,7 @@ fn lobby(app: &mut App, ui: &mut Ui) {
             let (rect, _) = ui.allocate_exact_size(vec2(200.0, 36.0), Sense::hover());
             ui.painter().rect_filled(rect, theme::corner(10.0), theme::glass(0.08));
             let inner = rect.shrink2(vec2(12.0, 4.0));
-            ui.put(
+            let edit = ui.put(
                 inner,
                 egui::TextEdit::singleline(&mut app.jam.name)
                     .hint_text(RichText::new(hint).color(theme::text_faint()))
@@ -1056,6 +1056,7 @@ fn lobby(app: &mut App, ui: &mut Ui) {
                     .align(egui::Align2::LEFT_CENTER)
                     .desired_width(inner.width()),
             );
+            let _ = super::widgets::text_clipboard_menu(&edit, &mut app.jam.name);
         });
         divider(ui);
         setting_row(ui, crate::tr!("jam-host-session"), Some(crate::tr!("jam-host-desc")), |ui| {
@@ -1086,7 +1087,8 @@ fn lobby(app: &mut App, ui: &mut Ui) {
                     .align(egui::Align2::LEFT_CENTER)
                     .desired_width(inner.width()),
             );
-            if edit.changed() {
+            let pasted = super::widgets::text_clipboard_menu(&edit, &mut app.jam.code_input);
+            if edit.changed() || pasted {
                 app.jam.error = None;
             }
             join_now |= edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));

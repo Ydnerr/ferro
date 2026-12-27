@@ -115,6 +115,7 @@ pub(super) fn cookie_paste_box(
             .align(egui::Align2::LEFT_CENTER)
             .desired_width(inner.width()),
     );
+    let _ = super::widgets::text_clipboard_menu(&edit, text);
     let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
     let can_submit = !busy && !text.trim().is_empty();
     ui.add_space(8.0);

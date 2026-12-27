@@ -846,7 +846,7 @@ pub(super) fn search_field(ui: &mut Ui, query: &mut String, height: f32) -> bool
     ui.painter().rect_filled(rect, height / 2.0, theme::glass(0.08));
     widgets::icon_at(ui, pos2(rect.left() + 18.0, rect.center().y), theme::icon::SEARCH, 15.0, theme::text_dim());
     let inner = egui::Rect::from_min_max(pos2(rect.left() + 34.0, rect.top() + 3.0), pos2(rect.right() - 12.0, rect.bottom() - 3.0));
-    let edit = ui.put(
+    let mut edit = ui.put(
         inner,
         egui::TextEdit::singleline(query)
             .hint_text(egui::RichText::new(crate::tr!("dialog-search-playlists")).color(theme::text_faint()))
@@ -857,6 +857,9 @@ pub(super) fn search_field(ui: &mut Ui, query: &mut String, height: f32) -> bool
     );
     if ui.memory(|m| m.focused().is_none()) {
         edit.request_focus();
+    }
+    if super::widgets::text_clipboard_menu(&edit, query) {
+        edit.mark_changed();
     }
     edit.changed()
 }
@@ -870,10 +873,13 @@ pub(super) fn text_field(ui: &mut Ui, label: &str, text: &mut String, multiline:
     let bg = ui.painter().add(egui::Shape::Noop);
     let inner = rect.shrink2(vec2(14.0, if multiline { 10.0 } else { 4.0 }));
     let edit = if multiline { egui::TextEdit::multiline(text).desired_rows(4) } else { egui::TextEdit::singleline(text).align(egui::Align2::LEFT_CENTER) };
-    let resp = ui.put(
+    let mut resp = ui.put(
         inner,
         edit.hint_text(egui::RichText::new(hint).color(theme::text_faint())).font(theme::regular(14.0)).frame(egui::Frame::NONE).desired_width(inner.width()),
     );
+    if super::widgets::text_clipboard_menu(&resp, text) {
+        resp.mark_changed();
+    }
     let focus = theme::anim_bool(ui.ctx(), resp.id.with("focus"), resp.has_focus(), 0.15);
     ui.painter().set(bg, egui::Shape::Vec(vec![
         egui::Shape::rect_filled(rect, theme::corner(10.0), theme::glass(0.08 + 0.03 * focus)),

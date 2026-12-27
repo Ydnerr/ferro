@@ -50,7 +50,7 @@ fn picker(ui: &mut Ui, id: Id, c: &mut Color32) {
     let edit_id = id.with("hex");
     let mut text = if ui.memory(|m| m.has_focus(edit_id)) { ui.data(|d| d.get_temp::<String>(edit_id)).unwrap_or_default() } else { egui::ecolor::HexColor::Hex6(*c).to_string() };
     let inner = field.shrink2(vec2(12.0, 4.0));
-    let edit = ui.put(
+    let mut edit = ui.put(
         inner,
         egui::TextEdit::singleline(&mut text)
             .id(edit_id)
@@ -59,6 +59,9 @@ fn picker(ui: &mut Ui, id: Id, c: &mut Color32) {
             .align(Align2::LEFT_CENTER)
             .desired_width(inner.width()),
     );
+    if super::widgets::text_clipboard_menu(&edit, &mut text) {
+        edit.mark_changed();
+    }
     if edit.changed()
         && let Some(typed) = crate::preset::hex(&format!("#{}", text.trim().trim_start_matches('#')))
     {
