@@ -3179,7 +3179,7 @@ fn settings_search(app: &mut App, ui: &mut Ui) {
             crate::android::open_native_input(edit.id, rect, ui.ctx().pixels_per_point(), &app.settings_query, hint);
             ui.ctx().memory_mut(|m| m.surrender_focus(edit.id));
         }
-        let (new_text, _submitted, _closed) = crate::android::poll_native_input(edit.id);
+        let (new_text, _submitted, _closed) = crate::android::poll_native_input(edit.id, rect);
         if let Some(t) = new_text {
             app.settings_query = t;
         }

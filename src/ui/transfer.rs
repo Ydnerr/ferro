@@ -347,7 +347,29 @@ fn setup(app: &mut App, ui: &mut Ui) {
                         .align(egui::Align2::LEFT_CENTER)
                         .desired_width(inner.width()),
                 );
-                if edit.changed() {
+                #[cfg(target_os = "android")]
+                let native_changed = {
+                    if edit.gained_focus() || edit.clicked() {
+                        crate::android::open_native_input(
+                            edit.id,
+                            rect,
+                            ui.ctx().pixels_per_point(),
+                            &app.xfer.link,
+                            "https://open.spotify.com/playlist/…",
+                        );
+                        ui.ctx().memory_mut(|m| m.surrender_focus(edit.id));
+                    }
+                    let (new_text, _submitted, _closed) = crate::android::poll_native_input(edit.id, rect);
+                    if let Some(t) = new_text && t != app.xfer.link {
+                        app.xfer.link = t;
+                        true
+                    } else {
+                        false
+                    }
+                };
+                #[cfg(not(target_os = "android"))]
+                let native_changed = false;
+                if edit.changed() || native_changed {
                     app.xfer.picked.clear();
                 }
                 match &link_entry {
@@ -881,7 +903,7 @@ fn destination(app: &mut App, ui: &mut Ui, chosen: Option<&Entry>, accent: Color
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 42.0), Sense::hover());
     ui.painter().rect_filled(rect, theme::corner(10.0), theme::glass(0.08));
     let inner = rect.shrink2(vec2(14.0, 4.0));
-    ui.put(
+    let edit = ui.put(
         inner,
         egui::TextEdit::singleline(&mut app.xfer.name)
             .hint_text(RichText::new(crate::tr!("transfer-name-hint")).color(theme::text_faint()))
@@ -890,6 +912,23 @@ fn destination(app: &mut App, ui: &mut Ui, chosen: Option<&Entry>, accent: Color
             .align(egui::Align2::LEFT_CENTER)
             .desired_width(inner.width()),
     );
+    #[cfg(target_os = "android")]
+    {
+        if edit.gained_focus() || edit.clicked() {
+            crate::android::open_native_input(
+                edit.id,
+                rect,
+                ui.ctx().pixels_per_point(),
+                &app.xfer.name,
+                crate::tr!("transfer-name-hint"),
+            );
+            ui.ctx().memory_mut(|m| m.surrender_focus(edit.id));
+        }
+        let (new_text, _submitted, _closed) = crate::android::poll_native_input(edit.id, rect);
+        if let Some(t) = new_text {
+            app.xfer.name = t;
+        }
+    }
     ui.add_space(10.0);
     dim(ui, crate::tr!("dialog-private-desc"));
 }

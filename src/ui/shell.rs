@@ -1512,7 +1512,7 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
                 crate::android::open_native_input(edit.id, rect, ui.ctx().pixels_per_point(), &app.search_text, hint);
                 ui.ctx().memory_mut(|m| m.surrender_focus(edit.id));
             }
-            let (new_text, submitted, _closed) = crate::android::poll_native_input(edit.id);
+            let (new_text, submitted, _closed) = crate::android::poll_native_input(edit.id, rect);
             let mut changed = false;
             if let Some(t) = new_text && t != app.search_text {
                 app.search_text = t;

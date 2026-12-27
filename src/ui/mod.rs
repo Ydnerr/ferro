@@ -3441,6 +3441,8 @@ impl eframe::App for App {
         self.autoscroll.after_frame(&ctx);
         // Last, so it wins over whatever pointer a hover asked for.
         pointer_hide::after_frame(&ctx, self.fullscreen, self.autoscroll.active(), now);
+        #[cfg(target_os = "android")]
+        crate::android::end_native_input_frame();
         // Next frame's root starts from the pages' mode.
         theme::set_mode(&ctx, light);
     }

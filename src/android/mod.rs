@@ -52,6 +52,8 @@ pub fn clipboard_get() -> Option<String> {
 #[derive(Default)]
 struct NativeInputState {
     field: Option<egui::Id>,
+    rect: Option<egui::Rect>,
+    seen: bool,
     text: Option<String>,
     submitted: bool,
     closed: bool,
@@ -59,6 +61,8 @@ struct NativeInputState {
 
 static NATIVE_INPUT: std::sync::Mutex<NativeInputState> = std::sync::Mutex::new(NativeInputState {
     field: None,
+    rect: None,
+    seen: false,
     text: None,
     submitted: false,
     closed: false,
@@ -66,7 +70,14 @@ static NATIVE_INPUT: std::sync::Mutex<NativeInputState> = std::sync::Mutex::new(
 
 pub fn open_native_input(field: egui::Id, rect: egui::Rect, ppp: f32, text: &str, hint: &str) {
     if let Ok(mut st) = NATIVE_INPUT.lock() {
-        *st = NativeInputState { field: Some(field), text: None, submitted: false, closed: false };
+        *st = NativeInputState {
+            field: Some(field),
+            rect: Some(rect),
+            seen: true,
+            text: None,
+            submitted: false,
+            closed: false,
+        };
     }
     let payload = serde_json::json!({
         "show": true,
@@ -81,18 +92,63 @@ pub fn open_native_input(field: egui::Id, rect: egui::Rect, ppp: f32, text: &str
     message("text_input", &payload);
 }
 
-pub fn poll_native_input(field: egui::Id) -> (Option<String>, bool, bool) {
-    let Ok(mut st) = NATIVE_INPUT.lock() else { return (None, false, false) };
-    if st.field != Some(field) {
-        return (None, false, false);
+pub fn close_native_input() {
+    let was_open = NATIVE_INPUT.lock().ok().is_some_and(|mut st| {
+        let open = st.field.take().is_some();
+        st.rect = None;
+        st.seen = false;
+        st.text = None;
+        st.submitted = false;
+        st.closed = false;
+        open
+    });
+    if was_open {
+        message("text_input", r#"{"show":false}"#);
     }
-    let text = st.text.take();
-    let submitted = std::mem::take(&mut st.submitted);
-    let closed = std::mem::take(&mut st.closed);
-    if submitted || closed {
-        st.field = None;
+}
+
+pub fn end_native_input_frame() {
+    let close = NATIVE_INPUT.lock().ok().is_some_and(|mut st| {
+        if st.field.is_none() {
+            return false;
+        }
+        if !st.seen {
+            return true;
+        }
+        st.seen = false;
+        false
+    });
+    if close {
+        close_native_input();
     }
-    (text, submitted, closed)
+}
+
+pub fn poll_native_input(field: egui::Id, rect: egui::Rect) -> (Option<String>, bool, bool) {
+    let (res, moved) = {
+        let Ok(mut st) = NATIVE_INPUT.lock() else { return (None, false, false) };
+        if st.field != Some(field) {
+            return (None, false, false);
+        }
+        st.seen = true;
+        let moved = st.rect.is_some_and(|r| {
+            (r.left() - rect.left()).abs() > 8.0
+                || (r.top() - rect.top()).abs() > 8.0
+                || (r.width() - rect.width()).abs() > 8.0
+        });
+        let text = st.text.take();
+        let submitted = std::mem::take(&mut st.submitted);
+        let closed = std::mem::take(&mut st.closed);
+        if submitted || closed {
+            st.field = None;
+            st.rect = None;
+            st.seen = false;
+        }
+        ((text, submitted, closed), moved)
+    };
+    if moved {
+        close_native_input();
+    }
+    res
 }
 
 #[unsafe(no_mangle)]
