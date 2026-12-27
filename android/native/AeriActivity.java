@@ -342,7 +342,7 @@ public final class AeriActivity extends NativeActivity {
             int sideMargin = Math.round(12f * density);
             int width = Math.max(200, screenW - sideMargin * 2);
             int height = Math.round(46f * density);
-            int topY = Math.round(10f * density);
+            int topY = Math.round(58f * density);
 
             EditText edit = new EditText(this);
             edit.setSingleLine(true);

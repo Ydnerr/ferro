@@ -46,7 +46,7 @@ impl Settings {
             list_icons: on("ratings_list_icons"),
             dim_disliked: on("ratings_dim_disliked"),
             skip_disliked: get("ratings_skip_disliked").is_some_and(|v| v == "1"),
-            confirm_unlike: get("ratings_confirm_unlike").is_some_and(|v| v == "1"),
+            confirm_unlike: if cfg!(target_os = "android") { false } else { get("ratings_confirm_unlike").is_some_and(|v| v == "1") },
             unlike_hold_ms: hold.map_or(DEFAULT_UNLIKE_MS, |v| v.round().clamp(MIN_UNLIKE_MS, MAX_UNLIKE_MS)),
             unlike_notices: on("ratings_unlike_notices"),
             dislike_notices: on("ratings_dislike_notices"),
@@ -69,7 +69,7 @@ impl Settings {
     }
 
     pub fn share_unlike_settings(&self, ctx: &Context, account: u64) {
-        ctx.data_mut(|d| d.insert_temp(Id::unique("unlike-gesture-settings"), (self.confirm_unlike, f64::from(self.unlike_hold_ms) / 1000.0, account)));
+        ctx.data_mut(|d| d.insert_temp(Id::unique("unlike-gesture-settings"), (self.confirm_unlike && !cfg!(target_os = "android"), f64::from(self.unlike_hold_ms) / 1000.0, account)));
     }
 }
 
