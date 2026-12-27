@@ -263,6 +263,24 @@ impl ListFind {
                 .desired_width(inner.width()),
         );
         let mut changed = edit.changed();
+        #[cfg(target_os = "android")]
+        {
+            if edit.gained_focus() || field.clicked() {
+                crate::android::open_native_input(
+                    edit.id,
+                    rect,
+                    ui.ctx().pixels_per_point(),
+                    &self.query,
+                    crate::tr!("ui-find-list"),
+                );
+                ui.ctx().memory_mut(|m| m.surrender_focus(edit.id));
+            }
+            let (new_text, _submitted, _closed) = crate::android::poll_native_input(edit.id, rect);
+            if let Some(t) = new_text && t != self.query {
+                self.query = t;
+                changed = true;
+            }
+        }
         if clearable {
             let x = Rect::from_center_size(pos2(rect.right() - 19.0, rect.center().y), Vec2::splat(26.0));
             let resp = named(ui.interact(x, ui.scope_id().with("find-clear"), Sense::click()), crate::tr!("settings-clear")).on_hover_cursor(egui::CursorIcon::PointingHand);

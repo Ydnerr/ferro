@@ -4629,7 +4629,24 @@ fn translation_exceptions(ui: &mut Ui, label: &str, prefs: &mut super::lyric_pre
             .hint_text(hint)
             .margin(egui::Margin::symmetric(10, 7))
             .desired_width(ui.available_width())).accessible_name(hint);
-        if button.clicked() {
+        #[cfg(target_os = "android")]
+        {
+            if search.gained_focus() || search.clicked() {
+                crate::android::open_native_input(
+                    search.id,
+                    search.rect,
+                    ui.ctx().pixels_per_point(),
+                    &query,
+                    hint,
+                );
+                ui.ctx().memory_mut(|m| m.surrender_focus(search.id));
+            }
+            let (new_text, _submitted, _closed) = crate::android::poll_native_input(search.id, search.rect);
+            if let Some(t) = new_text {
+                query = t;
+            }
+        }
+        if !cfg!(target_os = "android") && button.clicked() {
             search.request_focus();
         }
         let filter = super::find::fold(query.trim());

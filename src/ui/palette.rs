@@ -592,13 +592,35 @@ pub(super) fn show(app: &mut App, ctx: &egui::Context) {
                 .align(Align2::LEFT_CENTER)
                 .desired_width(inner.width()),
         );
+        #[cfg(target_os = "android")]
+        let native_changed = {
+            if edit.gained_focus() || edit.clicked() {
+                crate::android::open_native_input(
+                    edit.id,
+                    rect,
+                    ui.ctx().pixels_per_point(),
+                    &p.query,
+                    crate::tr!("palette-search"),
+                );
+                ui.ctx().memory_mut(|m| m.surrender_focus(edit.id));
+            }
+            let (new_text, _submitted, _closed) = crate::android::poll_native_input(edit.id, rect);
+            if let Some(t) = new_text && t != p.query {
+                p.query = t;
+                true
+            } else {
+                false
+            }
+        };
+        #[cfg(not(target_os = "android"))]
+        let native_changed = false;
         // The one text box while it's open: Ctrl+F's search box doesn't keep it. Only
         // when it's lost, as asking breaks off typing with an IME.
-        if !edit.has_focus() {
+        if !cfg!(target_os = "android") && !edit.has_focus() {
             edit.request_focus();
         }
         // From the top on opening and as the query changes.
-        let top = std::mem::take(&mut p.fresh) || edit.changed();
+        let top = std::mem::take(&mut p.fresh) || edit.changed() || native_changed;
         if top {
             p.selected = 0;
         }

@@ -4,6 +4,7 @@ import android.app.*;
 import android.content.*;
 import android.database.Cursor;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.net.*;
 import android.os.*;
@@ -30,6 +31,8 @@ public final class AeriActivity extends NativeActivity {
     private EditText nativeInput;
     private boolean nativeUpdating;
     private boolean nativeSubmitted;
+    private boolean kbWasVisible;
+    private ViewTreeObserver.OnGlobalLayoutListener kbListener;
     private final ExecutorService copies = Executors.newSingleThreadExecutor();
 
     @Override public void onCreate(Bundle state) {
@@ -311,6 +314,11 @@ public final class AeriActivity extends NativeActivity {
     }
 
     private void hideNativeInput(boolean notifyRust) {
+        if (kbListener != null) {
+            getWindow().getDecorView().getViewTreeObserver().removeOnGlobalLayoutListener(kbListener);
+            kbListener = null;
+        }
+        kbWasVisible = false;
         if (inputDialog != null && inputDialog.isShowing()) {
             Dialog d = inputDialog;
             inputDialog = null;
@@ -329,6 +337,9 @@ public final class AeriActivity extends NativeActivity {
             hideNativeInput(false);
             nativeSubmitted = false;
 
+            int width = Math.max(180, cfg.optInt("w", 300));
+            int height = Math.max(72, cfg.optInt("h", 96));
+
             EditText edit = new EditText(this);
             edit.setSingleLine(true);
             edit.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
@@ -340,11 +351,11 @@ public final class AeriActivity extends NativeActivity {
             edit.setTextIsSelectable(true);
             edit.setCursorVisible(true);
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(Color.argb(250, 28, 28, 34));
-            bg.setCornerRadius(24f);
-            bg.setStroke(2, Color.argb(70, 255, 255, 255));
+            bg.setColor(Color.argb(245, 38, 38, 42));
+            bg.setCornerRadius(height / 2f);
+            bg.setStroke(2, Color.argb(65, 255, 255, 255));
             edit.setBackground(bg);
-            int padH = Math.round(16f * getResources().getDisplayMetrics().density);
+            int padH = Math.round(18f * getResources().getDisplayMetrics().density);
             edit.setPadding(padH, 0, padH, 0);
             edit.setHint(cfg.optString("hint", ""));
             String initial = cfg.optString("text", "");
@@ -365,6 +376,11 @@ public final class AeriActivity extends NativeActivity {
             dialog.setContentView(edit);
             dialog.setCanceledOnTouchOutside(true);
             dialog.setOnDismissListener(d -> {
+                if (kbListener != null) {
+                    getWindow().getDecorView().getViewTreeObserver().removeOnGlobalLayoutListener(kbListener);
+                    kbListener = null;
+                }
+                kbWasVisible = false;
                 String text = edit.getText() == null ? "" : edit.getText().toString();
                 if (inputDialog == d) inputDialog = null;
                 nativeInput = null;
@@ -392,13 +408,28 @@ public final class AeriActivity extends NativeActivity {
                 WindowManager.LayoutParams lp = win.getAttributes();
                 lp.x = Math.max(0, cfg.optInt("x", 0));
                 lp.y = Math.max(0, cfg.optInt("y", 0));
-                lp.width = Math.max(180, cfg.optInt("w", 300));
-                lp.height = Math.max(72, cfg.optInt("h", 96));
-                lp.flags |= WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-                    | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
+                lp.width = width;
+                lp.height = height;
+                lp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
                 win.setAttributes(lp);
                 win.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
             }
+
+            View root = getWindow().getDecorView();
+            kbWasVisible = false;
+            kbListener = () -> {
+                Rect r = new Rect();
+                root.getWindowVisibleDisplayFrame(r);
+                int screenH = root.getRootView().getHeight();
+                if (screenH <= 0) return;
+                boolean visible = (screenH - r.bottom) > screenH * 0.15;
+                if (visible) {
+                    kbWasVisible = true;
+                } else if (kbWasVisible) {
+                    hideNativeInput(true);
+                }
+            };
+            root.getViewTreeObserver().addOnGlobalLayoutListener(kbListener);
 
             nativeInput = edit;
             inputDialog = dialog;
