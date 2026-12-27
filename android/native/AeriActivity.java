@@ -338,11 +338,13 @@ public final class AeriActivity extends NativeActivity {
             nativeSubmitted = false;
 
             float density = getResources().getDisplayMetrics().density;
-            int screenW = getResources().getDisplayMetrics().widthPixels;
-            int sideMargin = Math.round(12f * density);
-            int width = Math.max(200, screenW - sideMargin * 2);
-            int height = Math.round(46f * density);
-            int topY = Math.round(58f * density);
+            // Put the box exactly over the text field that Rust drew (values are in pixels).
+            int width = cfg.getInt("w");
+            int height = cfg.getInt("h");
+            int left = cfg.getInt("x");
+            // A field low on the page moves up only as far as needed to stay above the keyboard.
+            int maxTop = Math.round(getResources().getDisplayMetrics().heightPixels * 0.45f) - height;
+            int top = Math.min(cfg.getInt("y"), maxTop);
 
             EditText edit = new EditText(this);
             edit.setSingleLine(true);
@@ -407,16 +409,20 @@ public final class AeriActivity extends NativeActivity {
 
             Window win = dialog.getWindow();
             if (win != null) {
-                win.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-                win.setDimAmount(0.25f);
+                win.setGravity(Gravity.TOP | Gravity.LEFT);
+                win.getDecorView().setPadding(0, 0, 0, 0);
+                win.setDimAmount(0f);
                 WindowManager.LayoutParams lp = win.getAttributes();
-                lp.x = 0;
-                lp.y = topY;
+                lp.x = left;
+                lp.y = top;
                 lp.width = width;
                 lp.height = height;
-                lp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
+                lp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                    | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                    | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
                 win.setAttributes(lp);
-                win.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+                win.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+                    | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
             }
 
             View root = getWindow().getDecorView();
