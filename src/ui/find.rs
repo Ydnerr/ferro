@@ -275,7 +275,7 @@ impl ListFind {
                 );
                 ui.ctx().memory_mut(|m| m.surrender_focus(edit.id));
             }
-            let (new_text, _submitted, _closed) = crate::android::poll_native_input(edit.id, rect);
+            let (new_text, _submitted, _closed) = crate::android::poll_native_input(&edit, rect);
             if let Some(t) = new_text && t != self.query {
                 self.query = t;
                 changed = true;

@@ -57,6 +57,10 @@ struct NativeInputState {
     text: Option<String>,
     submitted: bool,
     closed: bool,
+    /// The egui text box under Android's, and where Android's was last put (pixels).
+    under: Option<egui::Rect>,
+    at: [i32; 4],
+    lifted: bool,
 }
 
 static NATIVE_INPUT: std::sync::Mutex<NativeInputState> = std::sync::Mutex::new(NativeInputState {
@@ -66,6 +70,9 @@ static NATIVE_INPUT: std::sync::Mutex<NativeInputState> = std::sync::Mutex::new(
     text: None,
     submitted: false,
     closed: false,
+    under: None,
+    at: [0; 4],
+    lifted: false,
 });
 
 pub fn open_native_input(field: egui::Id, rect: egui::Rect, ppp: f32, text: &str, hint: &str) {
@@ -86,6 +93,7 @@ pub fn open_native_input_with(field: egui::Id, rect: egui::Rect, ppp: f32, text:
             text: None,
             submitted: false,
             closed: false,
+            ..Default::default()
         };
     }
     let payload = serde_json::json!({
@@ -111,6 +119,7 @@ pub fn close_native_input() {
         st.text = None;
         st.submitted = false;
         st.closed = false;
+        st.under = None;
         open
     });
     if was_open {
@@ -134,12 +143,29 @@ pub fn end_native_input_frame() {
     }
 }
 
-pub fn poll_native_input(field: egui::Id, _rect: egui::Rect) -> (Option<String>, bool, bool) {
+/// Android's box has no background: it stays right over `resp` as the page moves.
+pub fn poll_native_input(resp: &egui::Response, _rect: egui::Rect) -> (Option<String>, bool, bool) {
+    let field = resp.id;
+    let ctx = &resp.ctx;
+    let ppp = ctx.pixels_per_point();
+    let px = |v: f32| (v * ppp).round() as i32;
+    let rect = resp.rect.expand2(egui::vec2(0.0, 4.0));
+    // Scrolled out of sight: off the screen, with the keyboard kept.
+    let hidden = resp.interact_rect.height() < resp.rect.height() * 0.6;
+    let at = [px(rect.left()), if hidden { -10_000 } else { px(rect.top()) }, px(rect.width()), px(rect.height())];
     let Ok(mut st) = NATIVE_INPUT.lock() else { return (None, false, false) };
     if st.field != Some(field) {
         return (None, false, false);
     }
     st.seen = true;
+    st.under = Some(resp.rect);
+    let moved = st.at != at;
+    st.at = at;
+    // Once: a box the keyboard would cover has its page scrolled up.
+    if !st.lifted && resp.rect.bottom() > ctx.content_rect().height() * 0.45 {
+        resp.scroll_to_me(Some(egui::Align::Center));
+    }
+    st.lifted = true;
     let text = st.text.take();
     let submitted = std::mem::take(&mut st.submitted);
     let closed = std::mem::take(&mut st.closed);
@@ -147,6 +173,12 @@ pub fn poll_native_input(field: egui::Id, _rect: egui::Rect) -> (Option<String>,
         st.field = None;
         st.rect = None;
         st.seen = false;
+        st.under = None;
+    }
+    // Not under the lock: Java's replies take it too.
+    drop(st);
+    if moved && !submitted && !closed {
+        message("text_input", &serde_json::json!({"move": true, "x": at[0], "y": at[1], "w": at[2], "h": at[3]}).to_string());
     }
     (text, submitted, closed)
 }
@@ -178,6 +210,17 @@ impl egui::Plugin for Keyboard {
     fn debug_name(&self) -> &'static str { "keyboard" }
 
     fn output_hook(&mut self, _: &egui::Context, out: &mut egui::FullOutput) {
+        // Android draws the text being typed: egui's copy of it is left out.
+        if let Some(under) = NATIVE_INPUT.lock().ok().and_then(|st| st.under) {
+            fn blank(shape: &mut egui::Shape, under: egui::Rect) {
+                match shape {
+                    egui::Shape::Vec(shapes) => shapes.iter_mut().for_each(|s| blank(s, under)),
+                    egui::Shape::Text(t) if under.expand(2.0).contains(t.visual_bounding_rect().center()) => *shape = egui::Shape::Noop,
+                    _ => {}
+                }
+            }
+            out.shapes.iter_mut().for_each(|c| blank(&mut c.shape, under));
+        }
         for cmd in &out.platform_output.commands {
             if let egui::OutputCommand::CopyText(text) = cmd {
                 clipboard_set(text);

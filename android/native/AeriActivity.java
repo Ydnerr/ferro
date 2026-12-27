@@ -5,7 +5,6 @@ import android.content.*;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Rect;
-import android.graphics.drawable.GradientDrawable;
 import android.net.*;
 import android.os.*;
 import android.provider.OpenableColumns;
@@ -330,6 +329,18 @@ public final class AeriActivity extends NativeActivity {
     private void handleTextInput(String raw) {
         try {
             JSONObject cfg = new JSONObject(raw);
+            if (cfg.optBoolean("move", false)) {
+                if (inputDialog != null && inputDialog.getWindow() != null) {
+                    Window w = inputDialog.getWindow();
+                    WindowManager.LayoutParams p = w.getAttributes();
+                    p.x = cfg.getInt("x");
+                    p.y = cfg.getInt("y");
+                    p.width = cfg.getInt("w");
+                    p.height = cfg.getInt("h");
+                    w.setAttributes(p);
+                }
+                return;
+            }
             if (!cfg.optBoolean("show", false)) {
                 hideNativeInput(false);
                 return;
@@ -338,21 +349,11 @@ public final class AeriActivity extends NativeActivity {
             nativeSubmitted = false;
 
             float density = getResources().getDisplayMetrics().density;
-            // Put the box exactly over the text field that Rust drew (values are in pixels).
+            // Exactly over the text field that Rust drew (pixels); Rust moves it with the field.
             int width = cfg.getInt("w");
             int height = cfg.getInt("h");
             int left = cfg.getInt("x");
-            // A field low on the page moves up only as far as needed to stay above the keyboard.
-            int maxTop = Math.round(getResources().getDisplayMetrics().heightPixels * 0.45f) - height;
             int top = cfg.getInt("y");
-            // A field the keyboard would cover gets its box docked under the status bar,
-            // rather than left floating over other fields.
-            if (top > maxTop) {
-                WindowInsets insets = getWindow().getDecorView().getRootWindowInsets();
-                top = (insets == null ? 0 : insets.getSystemWindowInsetTop()) + Math.round(8 * density);
-                left = Math.round(12 * density);
-                width = getResources().getDisplayMetrics().widthPixels - 2 * left;
-            }
             boolean password = cfg.optBoolean("password", false);
             boolean multiline = cfg.optBoolean("multiline", false);
 
@@ -368,13 +369,10 @@ public final class AeriActivity extends NativeActivity {
             edit.setHorizontallyScrolling(!multiline);
             edit.setLongClickable(true);
             edit.setCursorVisible(true);
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(Color.argb(255, 32, 32, 38));
-            bg.setCornerRadius(multiline ? 14 * density : height / 2f);
-            bg.setStroke(Math.max(1, Math.round(density)), Color.argb(85, 255, 255, 255));
-            edit.setBackground(bg);
-            int padH = Math.round(18f * density);
-            edit.setPadding(padH, 0, padH, 0);
+            // No box of its own: only the text, cursor and selection show in egui's field.
+            edit.setBackground(null);
+            edit.setIncludeFontPadding(false);
+            edit.setPadding(0, 0, 0, 0);
             edit.setHint(cfg.optString("hint", ""));
             String initial = cfg.optString("text", "");
             nativeUpdating = true;

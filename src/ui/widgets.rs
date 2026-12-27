@@ -1773,7 +1773,7 @@ fn native_field(resp: &Response, text: &mut String, password: bool) -> bool {
     }
     // What's typed there doesn't wake egui by itself.
     ctx.request_repaint_after(std::time::Duration::from_millis(100));
-    let (new, submitted, _closed) = crate::android::poll_native_input(resp.id, resp.rect);
+    let (new, submitted, _closed) = crate::android::poll_native_input(resp, resp.rect);
     if submitted {
         let pass = ctx.cumulative_pass_nr();
         ctx.data_mut(|d| d.insert_temp(resp.id.with("native-enter"), pass));

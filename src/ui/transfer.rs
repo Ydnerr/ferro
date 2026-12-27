@@ -359,7 +359,7 @@ fn setup(app: &mut App, ui: &mut Ui) {
                         );
                         ui.ctx().memory_mut(|m| m.surrender_focus(edit.id));
                     }
-                    let (new_text, _submitted, _closed) = crate::android::poll_native_input(edit.id, rect);
+                    let (new_text, _submitted, _closed) = crate::android::poll_native_input(&edit, rect);
                     if let Some(t) = new_text && t != app.xfer.link {
                         app.xfer.link = t;
                         true
@@ -924,7 +924,7 @@ fn destination(app: &mut App, ui: &mut Ui, chosen: Option<&Entry>, accent: Color
             );
             ui.ctx().memory_mut(|m| m.surrender_focus(edit.id));
         }
-        let (new_text, _submitted, _closed) = crate::android::poll_native_input(edit.id, rect);
+        let (new_text, _submitted, _closed) = crate::android::poll_native_input(&edit, rect);
         if let Some(t) = new_text {
             app.xfer.name = t;
         }
