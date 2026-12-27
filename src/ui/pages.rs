@@ -3173,6 +3173,7 @@ fn settings_search(app: &mut App, ui: &mut Ui) {
             .align(Align2::LEFT_CENTER)
             .desired_width(inner.width()),
     ).accessible_name(hint);
+    let _ = widgets::text_clipboard_menu(&edit, &mut app.settings_query);
     if clearable {
         let x = Rect::from_center_size(pos2(rect.right() - 17.0, rect.center().y), Vec2::splat(24.0));
         let resp = named(ui.interact(x, ui.scope_id().with("settings-clear"), Sense::click()), tr!("settings-clear")).on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -4538,6 +4539,7 @@ fn settings_appearance(app: &mut App, ui: &mut Ui) {
 /// Settings › Appearance › Zoom: the size of everything, as Ctrl + plus / minus sets it.
 fn settings_zoom(ui: &mut Ui) {
     const STEPS: [f32; 9] = [0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0];
+    let steps: &[f32] = if cfg!(target_os = "android") { &STEPS[..4] } else { &STEPS };
     let pct = |z: f32| format!("{}%", (z * 100.0).round() as i32);
     let zoom = ui.ctx().zoom_factor();
     let mut pick = None;
@@ -4545,7 +4547,7 @@ fn settings_zoom(ui: &mut Ui) {
         let btn = dropdown_button(ui, &pct(zoom), 120.0, tr!("settings-zoom"));
         widgets::menu_popup(&btn).show(|ui| {
             widgets::menu_body(ui, 120.0);
-            for z in STEPS {
+            for &z in steps {
                 if option_row(ui, &pct(z), (z - zoom).abs() < 0.005).clicked() {
                     pick = Some(z);
                     ui.close();

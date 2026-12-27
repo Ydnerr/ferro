@@ -58,6 +58,11 @@ impl egui::Plugin for Keyboard {
     fn debug_name(&self) -> &'static str { "keyboard" }
 
     fn output_hook(&mut self, _: &egui::Context, out: &mut egui::FullOutput) {
+        for cmd in &out.platform_output.commands {
+            if let egui::OutputCommand::CopyText(text) = cmd {
+                clipboard_set(text);
+            }
+        }
         if out.platform_output.ime.as_mut().is_some_and(|i| std::mem::take(&mut i.should_interrupt_composition))
             && let Some(root) = out.viewport_output.get_mut(&egui::ViewportId::ROOT)
         {

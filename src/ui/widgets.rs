@@ -1735,6 +1735,66 @@ pub fn right_click_menu<'a>(resp: &Response) -> egui::Popup<'a> {
         .at_pointer_fixed()
 }
 
+/// Long-press clipboard menu (Copy / Paste / Clear) for touch text inputs on Android.
+/// Returns `true` if `text` was modified.
+#[cfg(target_os = "android")]
+pub fn text_clipboard_menu(resp: &Response, text: &mut String) -> bool {
+    let ctx = &resp.ctx;
+    let lp_id = resp.id.with("clip-lp");
+    let (now, down, origin, pos) = ctx.input(|i| (
+        i.time,
+        i.pointer.primary_down(),
+        i.pointer.press_origin(),
+        i.pointer.interact_pos(),
+    ));
+    let mut open_cmd = None;
+    let holding = down
+        && origin.is_some_and(|o| resp.rect.contains(o))
+        && pos.zip(origin).is_some_and(|(p, o)| p.distance(o) <= 9.0);
+    if holding {
+        let (start, fired) = ctx.data_mut(|d| *d.get_temp_mut_or(lp_id, (now, false)));
+        let held = now - start;
+        if !fired && held >= 0.45 {
+            ctx.data_mut(|d| d.insert_temp(lp_id, (start, true)));
+            open_cmd = Some(egui::SetOpenCommand::Bool(true));
+        } else if !fired {
+            ctx.request_repaint_after(std::time::Duration::from_millis(50));
+        }
+    } else {
+        ctx.data_mut(|d| d.remove_temp::<(f64, bool)>(lp_id));
+    }
+
+    let mut changed = false;
+    menu_popup(resp)
+        .open_memory(open_cmd)
+        .at_pointer_fixed()
+        .show(|ui| {
+            menu_body(ui, 130.0);
+            if ui.add_enabled(!text.is_empty(), egui::Button::new("Salin").frame(false)).clicked() {
+                crate::android::clipboard_set(text);
+                ui.close();
+            }
+            if ui.add(egui::Button::new("Tempel").frame(false)).clicked() {
+                if let Some(clip) = crate::android::clipboard_get() {
+                    text.push_str(&clip.replace(['\r', '\n'], " "));
+                    changed = true;
+                }
+                ui.close();
+            }
+            if ui.add_enabled(!text.is_empty(), egui::Button::new("Hapus").frame(false)).clicked() {
+                text.clear();
+                changed = true;
+                ui.close();
+            }
+        });
+    changed
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn text_clipboard_menu(_resp: &Response, _text: &mut String) -> bool {
+    false
+}
+
 /// A right-click menu, in the theme's look.
 pub fn context_popup<'a>(resp: &Response) -> egui::Popup<'a> {
     let id = egui::Popup::default_response_id(resp);

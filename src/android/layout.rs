@@ -137,9 +137,9 @@ impl Layout {
             self.portrait_zoom = Some(zoom);
         }
         // Work in density-independent points and keep the keyboard from shrinking the UI.
-        // In portrait, honor the user's chosen zoom (up to 200%) instead of capping at size.x / 360.
+        // In portrait, honor the user's chosen zoom up to 100%.
         let target = if portrait {
-            preferred.clamp(0.75, 2.0)
+            preferred.clamp(0.75, 1.0)
         } else {
             let fit = (size.x / crate::MIN_SIZE[0]).min(size.y / crate::MIN_SIZE[1]);
             preferred.min(fit)

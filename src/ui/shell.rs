@@ -1506,7 +1506,8 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
         if field.clicked() || ui.input(|i| i.modifiers.command && !i.modifiers.shift && i.key_pressed(egui::Key::F)) {
             edit.request_focus();
         }
-        if edit.changed() {
+        let clip_changed = widgets::text_clipboard_menu(&edit, &mut app.search_text);
+        if edit.changed() || clip_changed {
             app.suggest_sel = None;
             let now = ui.input(|i| i.time);
             app.suggest_due = Some(now + 0.22);
