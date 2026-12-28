@@ -321,7 +321,11 @@ public final class AeriActivity extends NativeActivity {
         if (inputDialog != null && inputDialog.isShowing()) {
             Dialog d = inputDialog;
             inputDialog = null;
-            if (!notifyRust) nativeSubmitted = true;
+            if (!notifyRust) {
+                // Replaced or closed by Rust: its late dismiss callback must not report back.
+                d.setOnDismissListener(null);
+                nativeInput = null;
+            }
             d.dismiss();
         }
     }
@@ -392,6 +396,8 @@ public final class AeriActivity extends NativeActivity {
             dialog.setContentView(edit);
             dialog.setCanceledOnTouchOutside(true);
             dialog.setOnDismissListener(d -> {
+                // Dismiss is delivered later; a newer box may already be open.
+                if (inputDialog != null && inputDialog != d) return;
                 if (kbListener != null) {
                     getWindow().getDecorView().getViewTreeObserver().removeOnGlobalLayoutListener(kbListener);
                     kbListener = null;
